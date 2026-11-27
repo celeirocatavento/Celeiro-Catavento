@@ -33,9 +33,13 @@ const statuses = new Set<QuoteStatus>(["novo", "respondido", "fechado"]);
 
 export async function GET(request: NextRequest) {
   await openRequest();
-  const store = readStore();
-  if (!hasSession(request)) return json(gateView(store));
-  return json(adminView(store));
+  try {
+    const store = await readStore();
+    if (!(await hasSession(request))) return json(gateView(store));
+    return json(adminView(store));
+  } catch (error) {
+    return json({ error: messageOf(error) }, 503);
+  }
 }
 
 export async function POST(request: NextRequest) {
@@ -50,47 +54,55 @@ export async function POST(request: NextRequest) {
     return json({ error: "Pedido inválido." }, 400);
   }
 
-  if (body.action === "set-pin" || body.action === "login") {
-    return authenticate(body.action, body.pin);
-  }
+  try {
+    if (body.action === "set-pin" || body.action === "login") {
+      return await authenticate(body.action, body.pin);
+    }
 
-  if (body.action === "logout") {
-    const token = sessionToken(request);
-    updateStore((store) => dropSession(store, token));
-    return json(gateView(readStore()), 200, clearSessionCookie());
-  }
+    if (body.action === "logout") {
+      const token = sessionToken(request);
+      await updateStore((store) => dropSession(store, token));
+      return json(gateView(await readStore()), 200, clearSessionCookie());
+    }
 
-  if (!hasSession(request)) {
-    return json({ error: "Entre na gestão para alterar isso." }, 401);
-  }
+    if (!(await hasSession(request))) {
+      return json({ error: "Entre na gestão para alterar isso." }, 401);
+    }
 
-  const error = apply(body);
-  if (error) return json({ error }, 400);
-  return json(adminView(readStore()));
+    const error = await apply(body);
+    if (error) return json({ error }, 400);
+    return json(adminView(await readStore()));
+  } catch (error) {
+    return json({ error: messageOf(error) }, 503);
+  }
 }
 
-function authenticate(action: "set-pin" | "login", pinValue: unknown) {
+function messageOf(error: unknown) {
+  return error instanceof Error ? error.message : "Não consegui gravar os dados.";
+}
+
+async function authenticate(action: "set-pin" | "login", pinValue: unknown) {
   const pin = typeof pinValue === "string" ? pinValue : "";
   if (!/^\d{4,8}$/.test(pin)) {
     return json({ error: "O PIN tem de 4 a 8 números." }, 400);
   }
 
-  const store = readStore();
+  const store = await readStore();
   if (action === "set-pin") {
     if (store.pinHash) return json({ error: "O PIN já foi criado." }, 400);
   } else if (!store.pinHash || !verifyPin(pin, store.pinHash)) {
     return json({ error: "PIN incorreto." }, 401);
   }
 
-  const token = updateStore((current) => {
+  const token = await updateStore((current) => {
     if (action === "set-pin") current.pinHash = hashPin(pin);
     return newSession(current);
   });
 
-  return json(adminView(readStore()), 200, sessionCookie(token));
+  return json(adminView(await readStore()), 200, sessionCookie(token));
 }
 
-function apply(body: Record<string, unknown>) {
+async function apply(body: Record<string, unknown>) {
   if (body.action === "save-profile") return saveProfile(body);
   if (body.action === "save-service") return saveService(body);
   if (body.action === "delete-service") return remove("services", body.id);
@@ -100,7 +112,7 @@ function apply(body: Record<string, unknown>) {
   return "Ação desconhecida.";
 }
 
-function saveProfile(body: Record<string, unknown>) {
+async function saveProfile(body: Record<string, unknown>) {
   const name = clip(body.name, 60);
   const slogan = clip(body.slogan, 140);
   const about = clip(body.about, 600);
@@ -112,7 +124,7 @@ function saveProfile(body: Record<string, unknown>) {
   if (whatsapp && (whatsapp.length < 12 || whatsapp.length > 13)) {
     return "O WhatsApp precisa do DDD. Pode incluir o 55.";
   }
-  updateStore((store) => {
+  await updateStore((store) => {
     store.profile = {
       name,
       slogan,
@@ -126,14 +138,14 @@ function saveProfile(body: Record<string, unknown>) {
   return null;
 }
 
-function saveService(body: Record<string, unknown>) {
+async function saveService(body: Record<string, unknown>) {
   const name = clip(body.name, 60);
   const description = clip(body.description, 280);
   const priceLabel = clip(body.priceLabel, 40);
   const id = clip(body.id, 40);
   if (name.length < 2) return "Dê um nome ao serviço.";
   if (description.length < 8) return "Descreva o serviço em uma frase.";
-  updateStore((store) => {
+  await updateStore((store) => {
     const next: Service = {
       id: id || randomUUID(),
       name,
@@ -148,14 +160,14 @@ function saveService(body: Record<string, unknown>) {
   return null;
 }
 
-function savePromotion(body: Record<string, unknown>) {
+async function savePromotion(body: Record<string, unknown>) {
   const title = clip(body.title, 80);
   const summary = clip(body.summary, 320);
   const priceLabel = clip(body.priceLabel, 40);
   const id = clip(body.id, 40);
   if (title.length < 2) return "Dê um título à divulgação.";
   if (summary.length < 8) return "Escreva o que está valendo.";
-  updateStore((store) => {
+  await updateStore((store) => {
     const next: Promotion = {
       id: id || randomUUID(),
       title,
@@ -170,10 +182,10 @@ function savePromotion(body: Record<string, unknown>) {
   return null;
 }
 
-function remove(list: "services" | "promotions", idValue: unknown) {
+async function remove(list: "services" | "promotions", idValue: unknown) {
   const id = clip(idValue, 40);
   if (!id) return "Item não encontrado.";
-  updateStore((store) => {
+  await updateStore((store) => {
     if (list === "services") {
       store.services = store.services.filter((item) => item.id !== id);
     } else {
@@ -183,14 +195,14 @@ function remove(list: "services" | "promotions", idValue: unknown) {
   return null;
 }
 
-function setStatus(body: Record<string, unknown>) {
+async function setStatus(body: Record<string, unknown>) {
   const id = clip(body.id, 40);
   const status = body.status;
   if (!id || typeof status !== "string" || !statuses.has(status as QuoteStatus)) {
     return "Não deu para atualizar o orçamento.";
   }
   let found = false;
-  updateStore((store) => {
+  await updateStore((store) => {
     const quote = store.quotes.find((item) => item.id === id);
     if (!quote) return;
     quote.status = status as QuoteStatus;

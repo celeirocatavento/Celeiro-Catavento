@@ -9,24 +9,27 @@ import type { PublicData } from "@/lib/model";
 
 export function usePublicData() {
   const [data, setData] = useState<PublicData | null>(null);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let live = true;
     fetch("/api/public")
       .then(async (response) => {
-        if (!response.ok) throw new Error("fail");
-        return (await response.json()) as PublicData;
+        const body = (await response.json()) as PublicData & { error?: string };
+        if (!response.ok) throw new Error(body.error || "A vitrine não carregou.");
+        return body;
       })
       .then((json) => {
         if (!live) return;
         setData(json);
-        setError(false);
+        setError("");
         document.title = json.profile.name;
       })
-      .catch(() => {
-        if (live) setError(true);
+      .catch((caught) => {
+        if (live) {
+          setError(caught instanceof Error ? caught.message : "A vitrine não carregou.");
+        }
       });
     return () => {
       live = false;
@@ -37,7 +40,7 @@ export function usePublicData() {
     data,
     error,
     retry: () => {
-      setError(false);
+      setError("");
       setData(null);
       setReloadKey((value) => value + 1);
     },

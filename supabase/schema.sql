@@ -1,21 +1,21 @@
--- Próximo passo: substituir data/store.json por estas tabelas.
--- A página pública lê profile, services ativos e promotions publicadas.
--- A gestão autentica pelo pin_hash e grava o restante.
+-- Rode este arquivo uma vez no SQL Editor do Supabase.
+-- A página pública e a gestão usam a chave service_role só no servidor.
+-- Com o RLS ligado e sem política, a chave anon não lê PIN, sessão nem orçamento.
 
 create table if not exists profile (
   id int primary key default 1 check (id = 1),
   name text not null,
   slogan text not null,
   about text not null,
-  city text not null,
-  hours text not null,
+  city text not null default '',
+  hours text not null default '',
   whatsapp text not null default '',
   example boolean not null default true,
   pin_hash text
 );
 
 create table if not exists services (
-  id uuid primary key,
+  id text primary key,
   name text not null,
   description text not null,
   price_label text not null default '',
@@ -23,7 +23,7 @@ create table if not exists services (
 );
 
 create table if not exists promotions (
-  id uuid primary key,
+  id text primary key,
   title text not null,
   summary text not null,
   price_label text not null default '',
@@ -31,7 +31,7 @@ create table if not exists promotions (
 );
 
 create table if not exists quotes (
-  id uuid primary key,
+  id text primary key,
   name text not null,
   phone text not null,
   service_id text not null default '',
@@ -41,3 +41,14 @@ create table if not exists quotes (
   status text not null check (status in ('novo', 'respondido', 'fechado')),
   created_at timestamptz not null default now()
 );
+
+create table if not exists sessions (
+  hash text primary key,
+  expires_at timestamptz not null
+);
+
+alter table profile enable row level security;
+alter table services enable row level security;
+alter table promotions enable row level security;
+alter table quotes enable row level security;
+alter table sessions enable row level security;

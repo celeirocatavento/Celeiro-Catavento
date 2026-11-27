@@ -3,5 +3,10 @@ import { publicView, readStore } from "@/lib/store";
 
 export async function GET() {
   await openRequest();
-  return json(publicView(readStore()));
+  try {
+    return json(publicView(await readStore()));
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Não consegui abrir os dados.";
+    return json({ error: message }, 503);
+  }
 }

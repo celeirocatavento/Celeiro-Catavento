@@ -17,9 +17,7 @@ export default function HomePage() {
     return (
       <main className="mx-auto max-w-lg px-5 py-20">
         <h1 className="text-3xl tracking-tight">A página não abriu</h1>
-        <p className="mt-3 text-sm text-muted-foreground">
-          A vitrine não carregou. Tente de novo em alguns segundos.
-        </p>
+        <p className="mt-3 text-sm text-muted-foreground">{error}</p>
         <button className="mt-5 text-sm underline" type="button" onClick={retry}>
           Tentar de novo
         </button>

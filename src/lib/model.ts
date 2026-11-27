@@ -51,6 +51,7 @@ export type AdminData = {
   services: Service[];
   promotions: Promotion[];
   quotes: Quote[];
+  storage: "supabase" | "arquivo";
 };
 
 export type GateData =

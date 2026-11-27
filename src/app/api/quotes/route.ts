@@ -42,7 +42,13 @@ export async function POST(request: NextRequest) {
     return json({ error: "Conte o que você precisa, em uma frase." }, 400);
   }
 
-  const store = readStore();
+  let store;
+  try {
+    store = await readStore();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Não consegui gravar o pedido.";
+    return json({ error: message }, 503);
+  }
   const service = store.services.find(
     (item) => item.id === serviceId && item.active,
   );
@@ -58,10 +64,15 @@ export async function POST(request: NextRequest) {
     createdAt: new Date().toISOString(),
   };
 
-  updateStore((current) => {
-    current.quotes.unshift(quote);
-    current.quotes = current.quotes.slice(0, 200);
-  });
+  try {
+    await updateStore((current) => {
+      current.quotes.unshift(quote);
+      current.quotes = current.quotes.slice(0, 200);
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Não consegui gravar o pedido.";
+    return json({ error: message }, 503);
+  }
 
   const text = quoteText({
     businessName: store.profile.name,

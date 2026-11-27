@@ -24,8 +24,8 @@ export function sessionToken(request: NextRequest) {
   return request.cookies.get(SESSION_COOKIE)?.value;
 }
 
-export function hasSession(request: NextRequest) {
-  return sessionIsValid(readStore(), sessionToken(request));
+export async function hasSession(request: NextRequest) {
+  return sessionIsValid(await readStore(), sessionToken(request));
 }
 
 export function sessionCookie(token: string) {

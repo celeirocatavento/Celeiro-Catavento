@@ -56,8 +56,12 @@ export function GestaoGate({ children }: { children: ReactNode }) {
       .then((body) => {
         if (live) setGate(body);
       })
-      .catch(() => {
-        if (live) setError("Não consegui abrir a gestão.");
+      .catch((caught) => {
+        if (live) {
+          setError(
+            caught instanceof Error ? caught.message : "Não consegui abrir a gestão.",
+          );
+        }
       });
     return () => {
       live = false;

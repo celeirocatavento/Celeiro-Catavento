@@ -53,6 +53,7 @@ export default function QuotePage() {
     return (
       <main className="mx-auto max-w-lg px-5 py-20">
         <h1 className="text-3xl tracking-tight">O formulário não abriu</h1>
+        <p className="mt-3 text-sm text-muted-foreground">{error}</p>
         <button className="mt-5 text-sm underline" type="button" onClick={retry}>
           Tentar de novo
         </button>

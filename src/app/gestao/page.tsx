@@ -21,6 +21,11 @@ export default function PainelPage() {
         title="Painel"
         detail="O que está no ar e os pedidos que ainda precisam de resposta."
       />
+      <p className="mb-6 text-sm text-muted-foreground">
+        {data.storage === "supabase"
+          ? "Os dados do Celeiro Catavento estão no Supabase."
+          : "Os dados ainda estão no arquivo deste servidor. Na Vercel, eles passam para o Supabase quando a conexão estiver feita."}
+      </p>
       <ul className="grid gap-3 sm:grid-cols-3">
         <Stat label="Orçamentos novos" value={String(novos)} href="/gestao/orcamentos" />
         <Stat label="Divulgações no ar" value={String(noAr)} href="/gestao/divulgacoes" />

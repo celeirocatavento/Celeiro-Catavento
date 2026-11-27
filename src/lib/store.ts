@@ -7,6 +7,7 @@ import {
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
+import { readRemote, usesSupabase, writeRemote } from "@/lib/db";
 import { seedStore, type Store } from "@/lib/model";
 
 const filePath = path.join(process.cwd(), "data", "store.json");
@@ -40,14 +41,25 @@ function write(store: Store) {
   }
 }
 
-export function updateStore<T>(change: (store: Store) => T) {
+export function storageMode(): "supabase" | "arquivo" {
+  return usesSupabase() ? "supabase" : "arquivo";
+}
+
+export async function updateStore<T>(change: (store: Store) => T) {
+  if (usesSupabase()) {
+    const store = await readRemote();
+    const result = change(store);
+    await writeRemote(store);
+    return result;
+  }
   const store = read();
   const result = change(store);
   write(store);
   return result;
 }
 
-export function readStore() {
+export async function readStore() {
+  if (usesSupabase()) return readRemote();
   return read();
 }
 
@@ -110,6 +122,7 @@ export function adminView(store: Store) {
     quotes: [...store.quotes].sort((a, b) =>
       a.createdAt < b.createdAt ? 1 : -1,
     ),
+    storage: storageMode(),
   };
 }
 
