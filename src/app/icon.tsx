@@ -19,7 +19,7 @@ export default function Icon() {
           fontWeight: 600,
         }}
       >
-        B
+        C
       </div>
     ),
     { ...size },

@@ -45,7 +45,7 @@ export default function ProfilePage() {
       />
       {data.profile.example ? (
         <p className="mb-4 rounded-xl bg-accent px-4 py-3 text-sm">
-          O perfil ainda é o exemplo Oficina Clara. Salvar troca a página pelo
+          O perfil ainda é o exemplo do Celeiro Catavento. Salvar troca a página pelo
           que você escrever aqui.
         </p>
       ) : null}

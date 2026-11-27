@@ -149,7 +149,7 @@ function Access({
   const [pin, setPin] = useState("");
   return (
     <main className="mx-auto flex min-h-[70vh] max-w-md flex-col justify-center px-5 py-16">
-      <p className="text-xs tracking-[0.18em] text-primary uppercase">Balcão</p>
+      <p className="text-xs tracking-[0.18em] text-primary uppercase">Celeiro Catavento</p>
       <h1 className="mt-2 text-4xl tracking-tight">
         {needsPin ? "Crie o PIN da gestão" : "Entrar na gestão"}
       </h1>
@@ -207,7 +207,7 @@ function Shell({ children }: { children: ReactNode }) {
       <aside className="min-w-0 border-b bg-card md:sticky md:top-0 md:flex md:h-svh md:flex-col md:overflow-y-auto md:border-r md:border-b-0">
         <div className="px-4 py-5">
           <p className="text-xs tracking-[0.16em] text-muted-foreground uppercase">
-            Balcão
+            Gestão
           </p>
           <p className="mt-1 font-heading text-xl tracking-tight">{data.profile.name}</p>
         </div>

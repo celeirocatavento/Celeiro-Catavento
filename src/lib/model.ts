@@ -75,12 +75,12 @@ export const statusLabels: Record<QuoteStatus, string> = {
 export function seedStore(): Store {
   return {
     profile: {
-      name: "Oficina Clara",
-      slogan: "Encomenda, visita e evento pequeno. O combinado fecha no WhatsApp.",
+      name: "Celeiro Catavento",
+      slogan: "Festas, encontros e eventos fechados. O combinado fecha no WhatsApp.",
       about:
-        "A Oficina Clara atende sob medida: a gente entende o pedido, passa o orçamento e só começa quando a data e o valor estão claros. Troque este texto pelo da sua casa.",
-      city: "São Paulo",
-      hours: "Segunda a sexta, 9h às 18h. Sábado com hora marcada.",
+        "O Celeiro Catavento recebe comemorações e encontros em um espaço reservado. A visita, a data e o valor são combinados antes de fechar. Este texto é um exemplo: troque pelo da casa.",
+      city: "",
+      hours: "Visitas com hora marcada, de terça a sábado.",
       whatsapp: "",
       example: true,
     },
@@ -89,17 +89,17 @@ export function seedStore(): Store {
     services: [
       {
         id: "visita",
-        name: "Visita para orçamento",
+        name: "Visita ao espaço",
         description:
-          "Vamos até o local, medimos o que precisa e devolvemos o valor no mesmo dia útil.",
-        priceLabel: "a partir de R$ 150",
+          "Você conhece o salão, vê a capacidade e sai com o valor do evento no mesmo dia.",
+        priceLabel: "sem taxa",
         active: true,
       },
       {
-        id: "encomenda",
-        name: "Encomenda",
+        id: "festa",
+        name: "Festa",
         description:
-          "Produção sob medida. O prazo entra no orçamento, depois da conversa.",
+          "Aniversário, casamento e comemoração, com data e horário fechados antes.",
         priceLabel: "sob consulta",
         active: true,
       },
@@ -107,25 +107,25 @@ export function seedStore(): Store {
         id: "evento",
         name: "Evento fechado",
         description:
-          "Um encontro de até um dia, com equipe e o espaço combinados antes.",
-        priceLabel: "a partir de R$ 2.400",
+          "Encontro de empresa ou grupo, com o espaço reservado para um período.",
+        priceLabel: "sob consulta",
         active: true,
       },
     ],
     promotions: [
       {
         id: "visita-mes",
-        title: "Visita sem taxa neste mês",
+        title: "Visita ao espaço neste mês",
         summary:
-          "A visita para orçamento sai sem cobrança até o fim do mês. O serviço em si segue com o valor combinado no WhatsApp.",
+          "A visita para conhecer o Celeiro Catavento sai sem cobrança até o fim do mês. A festa segue com o valor combinado no WhatsApp.",
         priceLabel: "sem taxa",
         published: true,
       },
       {
         id: "fim-de-ano",
-        title: "Encomenda de fim de ano",
+        title: "Datas de fim de ano",
         summary:
-          "Pedidos feitos até o dia 15 entram na fila de dezembro. Depois dessa data, o prazo vai para janeiro.",
+          "Sábados de dezembro ainda têm horário. O pedido feito até o dia 15 entra na fila deste ano.",
         priceLabel: "sob consulta",
         published: true,
       },

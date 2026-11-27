@@ -13,9 +13,9 @@ const fraunces = Fraunces({
 });
 
 export const metadata: Metadata = {
-  title: "Balcão — divulgação e orçamentos",
+  title: "Celeiro Catavento — divulgação e orçamentos",
   description:
-    "Página pública do negócio, com divulgações e pedido de orçamento no WhatsApp.",
+    "Página do Celeiro Catavento, com divulgações e pedido de orçamento no WhatsApp.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

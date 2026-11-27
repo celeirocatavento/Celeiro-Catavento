@@ -3,7 +3,7 @@ import type { NextRequest } from "next/server";
 
 import { sessionIsValid, readStore } from "@/lib/store";
 
-export const SESSION_COOKIE = "balcao_session";
+export const SESSION_COOKIE = "celeiro_session";
 
 export async function openRequest() {
   await connection();
