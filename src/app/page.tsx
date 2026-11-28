@@ -1,141 +1,191 @@
 "use client";
 
-import Link from "next/link";
-import { cn } from "cn";
+import { useEffect, useRef, useState } from "react";
 
-import { buttonVariants } from "@/components/ui/button";
-import {
-  PublicFooter,
-  PublicHeader,
-  usePublicData,
-} from "@/components/public/chrome";
+import { AdminSite, type AdminData } from "@/components/admin-site";
+import { PublicSite, type PublicFoto } from "@/components/public-site";
+
+type PublicData = { busy: string[]; fotos: PublicFoto[]; whatsapp: string };
+type Gate = { authenticated: false; needsPin: boolean } | AdminData;
 
 export default function HomePage() {
-  const { data, error, retry } = usePublicData();
+  const [view, setView] = useState<"pub" | "adm">("pub");
+  const [pub, setPub] = useState<PublicData | null>(null);
+  const [gate, setGate] = useState<Gate | null>(null);
+  const [error, setError] = useState("");
+  const [status, setStatus] = useState("");
+  const [pin, setPin] = useState("");
+  const [pending, setPending] = useState(false);
+  const statusTimer = useRef(0);
 
-  if (error) {
-    return (
-      <main className="mx-auto max-w-lg px-5 py-20">
-        <h1 className="text-3xl tracking-tight">A página não abriu</h1>
-        <p className="mt-3 text-sm text-muted-foreground">{error}</p>
-        <button className="mt-5 text-sm underline" type="button" onClick={retry}>
-          Tentar de novo
-        </button>
-      </main>
-    );
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      if (window.location.hash === "#admin") setView("adm");
+    }, 0);
+    const sync = () => setView(window.location.hash === "#admin" ? "adm" : "pub");
+    window.addEventListener("hashchange", sync);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("hashchange", sync);
+    };
+  }, []);
+
+  useEffect(() => {
+    let live = true;
+    const url = view === "adm" ? "/api/gestao" : "/api/public";
+    fetch(url)
+      .then(async (response) => {
+        const body = await response.json();
+        if (!response.ok) throw new Error(body.error || "Não consegui abrir a página.");
+        return body;
+      })
+      .then((body) => {
+        if (!live) return;
+        if (view === "adm") setGate(body as Gate);
+        else setPub(body as PublicData);
+        setError("");
+      })
+      .catch((caught) => {
+        if (live) setError(caught instanceof Error ? caught.message : "Não consegui abrir a página.");
+      });
+    return () => {
+      live = false;
+    };
+  }, [view]);
+
+  function openAdmin() {
+    window.location.hash = "admin";
+    setView("adm");
+  }
+  function openPublic() {
+    window.location.hash = "";
+    setView("pub");
+    setPub(null);
   }
 
-  if (!data) {
-    return (
-      <p className="px-5 py-16 text-sm text-muted-foreground">Carregando a página...</p>
-    );
+  async function send(body: Record<string, unknown>) {
+    const response = await fetch("/api/gestao", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const json = (await response.json()) as Gate & { error?: string; code?: string };
+    if (!response.ok) return { error: json.error, code: json.code };
+    if ("authenticated" in json) setGate(json);
+    if (body.action === "publish" || body.action === "set-whatsapp") setPub(null);
+    window.clearTimeout(statusTimer.current);
+    if (body.action === "logout") setStatus("");
+    else {
+      setStatus("Salvo");
+      statusTimer.current = window.setTimeout(() => setStatus(""), 2200);
+    }
+    return {};
   }
 
-  const { profile, services, promotions } = data;
+  async function upload(file: File, key: string) {
+    const form = new FormData();
+    form.set("file", file);
+    form.set("key", key);
+    const response = await fetch("/api/gestao/fotos", { method: "POST", body: form });
+    const json = (await response.json()) as AdminData & { error?: string; duplicate?: boolean };
+    if (!response.ok) return { error: json.error || "Falha ao enviar." };
+    if (json.authenticated) setGate(json);
+    return { duplicate: json.duplicate };
+  }
 
   return (
-    <div className="flex min-h-full flex-1 flex-col">
-      <PublicHeader name={profile.name} city={profile.city} />
-      {profile.example ? (
-        <p className="border-b bg-accent px-5 py-3 text-center text-sm">
-          Conteúdo de exemplo. Entre na gestão, salve o perfil e o texto desta
-          página passa a ser o do seu negócio.
-        </p>
+    <div className="wrap" id="app">
+      {error ? (
+        <main style={{ padding: "4rem 0" }}>
+          <h1>A página não abriu</h1>
+          <p className="m">{error}</p>
+          <button className="lk" type="button" onClick={() => window.location.reload()}>
+            Tentar de novo
+          </button>
+        </main>
       ) : null}
-      <main>
-        <section className="mx-auto grid max-w-5xl gap-8 px-5 py-14 md:grid-cols-[1.4fr_0.8fr] md:items-end">
-          <div>
-            <p className="text-xs tracking-[0.18em] text-primary uppercase">
-              {profile.city || "Atendimento"}
-            </p>
-            <h1 className="mt-3 max-w-xl text-5xl leading-[1.05] tracking-tight md:text-6xl">
-              {profile.name}
-            </h1>
-            <p className="mt-5 max-w-lg text-lg leading-relaxed text-muted-foreground">
-              {profile.slogan}
-            </p>
-          </div>
-          <div className="rounded-2xl border bg-card p-5">
-            <p className="text-sm leading-relaxed">{profile.about}</p>
-            <p className="mt-4 text-sm text-muted-foreground">{profile.hours}</p>
-            <Link
-              href="/orcamento"
-              className={cn(
-                buttonVariants({ size: "lg" }),
-                "mt-5 h-11 w-full bg-[#0f766e] text-white hover:bg-[#115e59]",
-              )}
-            >
-              Pedir orçamento no WhatsApp
-            </Link>
-          </div>
-        </section>
-
-        <section className="border-t" id="servicos">
-          <div className="mx-auto max-w-5xl px-5 py-12">
-            <h2 className="text-3xl tracking-tight">Serviços</h2>
-            {services.length === 0 ? (
-              <p className="mt-4 text-sm text-muted-foreground">
-                Nenhum serviço publicado ainda.
-              </p>
-            ) : (
-              <ul className="mt-6 divide-y border-y">
-                {services.map((service) => (
-                  <li
-                    key={service.id}
-                    className="grid gap-2 py-5 sm:grid-cols-[1fr_auto] sm:items-baseline"
-                  >
-                    <div>
-                      <h3 className="text-xl tracking-tight">{service.name}</h3>
-                      <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-                        {service.description}
-                      </p>
-                    </div>
-                    <p className="text-sm font-medium">{service.priceLabel}</p>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </section>
-
-        <section className="border-t bg-card" id="divulgacoes">
-          <div className="mx-auto max-w-5xl px-5 py-12">
-            <h2 className="text-3xl tracking-tight">Divulgações</h2>
-            {promotions.length === 0 ? (
-              <p className="mt-4 text-sm text-muted-foreground">
-                Nada no ar neste momento. Quando o negócio publicar uma oferta,
-                ela aparece aqui.
-              </p>
-            ) : (
-              <ul className="mt-6 grid gap-4 md:grid-cols-2">
-                {promotions.map((promotion) => (
-                  <li key={promotion.id} className="rounded-2xl border bg-background p-5">
-                    <h3 className="text-2xl tracking-tight">{promotion.title}</h3>
-                    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                      {promotion.summary}
-                    </p>
-                    {promotion.priceLabel ? (
-                      <p className="mt-4 text-sm font-medium">{promotion.priceLabel}</p>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </section>
-      </main>
-      <div className="sticky bottom-0 border-t bg-background/95 p-3 sm:hidden">
-        <Link
-          href="/orcamento"
-          className={cn(
-            buttonVariants(),
-            "h-11 w-full bg-[#0f766e] text-white hover:bg-[#115e59]",
-          )}
-        >
-          Pedir orçamento
-        </Link>
-      </div>
-      <PublicFooter />
+      {!error && view === "pub" && pub ? (
+        <PublicSite busy={pub.busy} fotos={pub.fotos} whatsapp={pub.whatsapp} onAdmin={openAdmin} />
+      ) : null}
+      {!error && view === "pub" && !pub ? <p className="m">Carregando...</p> : null}
+      {!error && view === "adm" && !gate ? <p className="m">Abrindo a gestão...</p> : null}
+      {!error && view === "adm" && gate && !gate.authenticated ? (
+        <Access
+          needsPin={gate.needsPin}
+          pin={pin}
+          setPin={setPin}
+          pending={pending}
+          notice={status}
+          onSubmit={() => {
+            setPending(true);
+            void send({ action: gate.needsPin ? "set-pin" : "login", pin }).then((result) => {
+              setStatus(result?.error || "");
+              setPending(false);
+            });
+          }}
+          onPublic={openPublic}
+        />
+      ) : null}
+      {!error && view === "adm" && gate && gate.authenticated ? (
+        <AdminSite data={gate} status={status} onPublic={openPublic} onAction={send} onUpload={upload} />
+      ) : null}
     </div>
+  );
+}
+
+function Access({
+  needsPin,
+  pin,
+  setPin,
+  pending,
+  notice,
+  onSubmit,
+  onPublic,
+}: {
+  needsPin: boolean;
+  pin: string;
+  setPin: (value: string) => void;
+  pending: boolean;
+  notice: string;
+  onSubmit: () => void;
+  onPublic: () => void;
+}) {
+  return (
+    <main style={{ padding: "3rem 0" }}>
+      <div className="top">
+        <b>Celeiro Catavento · Gestão</b>
+        <button type="button" className="lk" onClick={onPublic}>
+          Ver site público
+        </button>
+      </div>
+      <div className="card" style={{ maxWidth: 460 }}>
+        <b>Acesso restrito</b>
+        <p className="m">
+          {needsPin
+            ? "Crie um PIN de 4 a 8 números. Só quem tem esse PIN entra na gestão."
+            : "Digite o PIN da gestão para ver agenda, reservas, financeiro e fotos."}
+        </p>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            onSubmit();
+          }}
+        >
+          <label>
+            PIN
+            <input
+              inputMode="numeric"
+              autoComplete={needsPin ? "new-password" : "current-password"}
+              value={pin}
+              onChange={(event) => setPin(event.target.value)}
+            />
+          </label>
+          {notice ? <p className="m" style={{ color: "var(--red)" }}>{notice}</p> : null}
+          <button className="btn" type="submit" disabled={pending} style={{ marginTop: "0.8rem" }}>
+            {needsPin ? "Criar e entrar" : "Entrar"}
+          </button>
+        </form>
+      </div>
+    </main>
   );
 }

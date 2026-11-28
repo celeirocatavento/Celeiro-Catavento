@@ -1,146 +1,74 @@
-export type QuoteStatus = "novo" | "respondido" | "fechado";
+export type Status = "pre" | "conf" | "real" | "canc";
 
-export type Profile = {
-  name: string;
-  slogan: string;
-  about: string;
-  city: string;
-  hours: string;
-  whatsapp: string;
-  example: boolean;
-};
-
-export type Service = {
+export type Evento = {
   id: string;
-  name: string;
-  description: string;
-  priceLabel: string;
-  active: boolean;
+  nome: string;
+  tipo: string;
+  d: string;
+  n: number;
+  val: number;
+  pago: number;
+  st: Status;
 };
 
-export type Promotion = {
+export type Despesa = {
   id: string;
-  title: string;
-  summary: string;
-  priceLabel: string;
-  published: boolean;
+  t: string;
+  c: string;
+  d: string;
+  v: number;
 };
 
-export type Quote = {
+export type Foto = {
   id: string;
-  name: string;
-  phone: string;
-  serviceId: string;
-  serviceName: string;
-  date: string;
-  message: string;
-  status: QuoteStatus;
-  createdAt: string;
+  t: string;
+  k: string;
 };
 
-export type PublicData = {
-  profile: Profile;
-  services: Service[];
-  promotions: Promotion[];
+export const TIPOS = ["Casamento", "Aniversário", "Confraternização", "Outro"] as const;
+
+export const CATEGORIAS = [
+  "Manutenção",
+  "Limpeza",
+  "Funcionários",
+  "Energia e água",
+  "Marketing",
+  "Outros",
+] as const;
+
+export const STATUS: Record<Status, [string, string]> = {
+  pre: ["Pré-reserva", "warn"],
+  conf: ["Confirmado", "ok"],
+  real: ["Realizado", "ok"],
+  canc: ["Cancelado", "bad"],
 };
 
-export type AdminData = {
-  authenticated: true;
-  needsPin: false;
-  profile: Profile;
-  services: Service[];
-  promotions: Promotion[];
-  quotes: Quote[];
-  storage: "supabase" | "arquivo";
-};
+export function money(value: number) {
+  return (value || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+}
 
-export type GateData =
-  | { authenticated: false; needsPin: boolean }
-  | AdminData;
+export function showDay(iso: string) {
+  if (!iso) return "";
+  const [year, month, day] = iso.split("-");
+  if (!year || !month || !day) return iso;
+  return `${day}/${month}/${year}`;
+}
 
-export type Store = {
-  profile: Profile;
-  pinHash: string | null;
-  sessions: { hash: string; expiresAt: string }[];
-  services: Service[];
-  promotions: Promotion[];
-  quotes: Quote[];
-};
+export function todayIso() {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${now.getFullYear()}-${month}-${day}`;
+}
 
-export const statusLabels: Record<QuoteStatus, string> = {
-  novo: "Novo",
-  respondido: "Respondido",
-  fechado: "Fechado",
-};
+export function clip(value: unknown, max: number) {
+  return typeof value === "string" ? value.trim().slice(0, max) : "";
+}
 
-export function seedStore(): Store {
-  return {
-    profile: {
-      name: "Celeiro Catavento",
-      slogan: "Festas, encontros e eventos fechados. O combinado fecha no WhatsApp.",
-      about:
-        "O Celeiro Catavento recebe comemorações e encontros em um espaço reservado. A visita, a data e o valor são combinados antes de fechar. Este texto é um exemplo: troque pelo da casa.",
-      city: "",
-      hours: "Visitas com hora marcada, de terça a sábado.",
-      whatsapp: "",
-      example: true,
-    },
-    pinHash: null,
-    sessions: [],
-    services: [
-      {
-        id: "visita",
-        name: "Visita ao espaço",
-        description:
-          "Você conhece o salão, vê a capacidade e sai com o valor do evento no mesmo dia.",
-        priceLabel: "sem taxa",
-        active: true,
-      },
-      {
-        id: "festa",
-        name: "Festa",
-        description:
-          "Aniversário, casamento e comemoração, com data e horário fechados antes.",
-        priceLabel: "sob consulta",
-        active: true,
-      },
-      {
-        id: "evento",
-        name: "Evento fechado",
-        description:
-          "Encontro de empresa ou grupo, com o espaço reservado para um período.",
-        priceLabel: "sob consulta",
-        active: true,
-      },
-    ],
-    promotions: [
-      {
-        id: "visita-mes",
-        title: "Visita ao espaço neste mês",
-        summary:
-          "A visita para conhecer o Celeiro Catavento sai sem cobrança até o fim do mês. A festa segue com o valor combinado no WhatsApp.",
-        priceLabel: "sem taxa",
-        published: true,
-      },
-      {
-        id: "fim-de-ano",
-        title: "Datas de fim de ano",
-        summary:
-          "Sábados de dezembro ainda têm horário. O pedido feito até o dia 15 entra na fila deste ano.",
-        priceLabel: "sob consulta",
-        published: true,
-      },
-      {
-        id: "sabado",
-        title: "Pacote de sábado",
-        summary:
-          "Rascunho ainda fora do ar. Publique quando o horário de sábado estiver fechado.",
-        priceLabel: "",
-        published: false,
-      },
-    ],
-    quotes: [],
-  };
+export function amount(value: unknown) {
+  const number = typeof value === "number" ? value : Number(String(value ?? "").replace(",", "."));
+  if (!Number.isFinite(number) || number < 0) return 0;
+  return Math.round(number * 100) / 100;
 }
 
 export function digitsOnly(value: string) {
@@ -153,60 +81,15 @@ export function normalizeWhatsapp(value: string) {
   return digits;
 }
 
-export function isWhatsappNumber(digits: string) {
+export function isWhatsapp(digits: string) {
   return digits.length >= 12 && digits.length <= 13;
 }
 
-export function formatPhone(digits: string) {
-  const local = digits.startsWith("55") ? digits.slice(2) : digits;
-  if (local.length === 11) {
-    return `(${local.slice(0, 2)}) ${local.slice(2, 7)}-${local.slice(7)}`;
-  }
-  if (local.length === 10) {
-    return `(${local.slice(0, 2)}) ${local.slice(2, 6)}-${local.slice(6)}`;
-  }
-  return digits;
-}
-
-export function formatDay(iso: string) {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-  if (!match) return iso;
-  return `${Number(match[3])}/${match[2]}/${match[1]}`;
-}
-
-export function formatStamp(iso: string) {
-  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(iso);
-  if (!match) return iso;
-  return `${Number(match[3])}/${match[2]} às ${match[4]}:${match[5]}`;
-}
-
-export function quoteText(input: {
-  businessName: string;
-  name: string;
-  phone: string;
-  serviceName: string;
-  date: string;
-  message: string;
-}) {
+export function quoteMessage(date: string) {
   return [
-    `Olá, ${input.businessName}. Quero um orçamento.`,
-    `Nome: ${input.name}`,
-    input.phone ? `Telefone: ${formatPhone(normalizeWhatsapp(input.phone))}` : "",
-    input.serviceName ? `Serviço: ${input.serviceName}` : "",
-    input.date ? `Data: ${formatDay(input.date)}` : "",
-    input.message ? `Detalhe: ${input.message}` : "",
-  ]
-    .filter(Boolean)
-    .join("\n");
-}
-
-export function whatsappUrl(phone: string, text: string) {
-  const digits = normalizeWhatsapp(phone);
-  if (!isWhatsappNumber(digits)) return null;
-  return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
-}
-
-export function clip(value: unknown, max: number) {
-  if (typeof value !== "string") return "";
-  return value.trim().slice(0, max);
+    "Olá! Gostaria de pedir um orçamento para um evento no Celeiro Catavento.",
+    "Tipo de evento: ",
+    `Data: ${date ? showDay(date) : ""}`,
+    "Número de convidados: ",
+  ].join("\n");
 }

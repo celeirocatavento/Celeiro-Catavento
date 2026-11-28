@@ -12,201 +12,230 @@ import {
   sessionToken,
 } from "@/lib/api-guard";
 import {
+  CATEGORIAS,
+  TIPOS,
+  amount,
   clip,
+  isWhatsapp,
   normalizeWhatsapp,
-  type Promotion,
-  type QuoteStatus,
-  type Service,
+  type Status,
 } from "@/lib/model";
 import {
   adminView,
   dropSession,
-  gateView,
   hashPin,
+  isStatus,
   newSession,
   readStore,
+  removeFotoFile,
   updateStore,
   verifyPin,
 } from "@/lib/store";
 
-const statuses = new Set<QuoteStatus>(["novo", "respondido", "fechado"]);
+const types = new Set<string>(TIPOS);
+const categories = new Set<string>(CATEGORIAS);
 
 export async function GET(request: NextRequest) {
   await openRequest();
-  try {
-    const store = await readStore();
-    if (!(await hasSession(request))) return json(gateView(store));
-    return json(adminView(store));
-  } catch (error) {
-    return json({ error: messageOf(error) }, 503);
+  const store = await readStore();
+  if (!(await hasSession(request))) {
+    return json({ authenticated: false, needsPin: !store.pinHash });
   }
+  return json(adminView(store));
 }
 
 export async function POST(request: NextRequest) {
   await openRequest();
   if (!sameOrigin(request)) return json({ error: "Origem recusada." }, 403);
+  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  if (!body || typeof body.action !== "string") return json({ error: "Pedido inválido." }, 400);
 
-  const body = (await request.json().catch(() => null)) as Record<
-    string,
-    unknown
-  > | null;
-  if (!body || typeof body.action !== "string") {
-    return json({ error: "Pedido inválido." }, 400);
+  if (body.action === "set-pin" || body.action === "login") {
+    return authenticate(body.action, body.pin);
+  }
+  if (body.action === "logout") {
+    const token = sessionToken(request);
+    await updateStore((store) => dropSession(store, token));
+    const store = await readStore();
+    return json({ authenticated: false, needsPin: !store.pinHash }, 200, clearSessionCookie());
+  }
+  if (!(await hasSession(request))) {
+    return json({ error: "Entre na área do administrador para alterar isso." }, 401);
   }
 
-  try {
-    if (body.action === "set-pin" || body.action === "login") {
-      return await authenticate(body.action, body.pin);
-    }
-
-    if (body.action === "logout") {
-      const token = sessionToken(request);
-      await updateStore((store) => dropSession(store, token));
-      return json(gateView(await readStore()), 200, clearSessionCookie());
-    }
-
-    if (!(await hasSession(request))) {
-      return json({ error: "Entre na gestão para alterar isso." }, 401);
-    }
-
-    const error = await apply(body);
-    if (error) return json({ error }, 400);
-    return json(adminView(await readStore()));
-  } catch (error) {
-    return json({ error: messageOf(error) }, 503);
-  }
-}
-
-function messageOf(error: unknown) {
-  return error instanceof Error ? error.message : "Não consegui gravar os dados.";
+  const error = await apply(body);
+  if (error) return json({ error: error.message, code: error.code }, error.status);
+  return json(adminView(await readStore()));
 }
 
 async function authenticate(action: "set-pin" | "login", pinValue: unknown) {
   const pin = typeof pinValue === "string" ? pinValue : "";
-  if (!/^\d{4,8}$/.test(pin)) {
-    return json({ error: "O PIN tem de 4 a 8 números." }, 400);
-  }
-
+  if (!/^\d{4,8}$/.test(pin)) return json({ error: "O PIN tem de 4 a 8 números." }, 400);
   const store = await readStore();
   if (action === "set-pin") {
     if (store.pinHash) return json({ error: "O PIN já foi criado." }, 400);
   } else if (!store.pinHash || !verifyPin(pin, store.pinHash)) {
     return json({ error: "PIN incorreto." }, 401);
   }
-
   const token = await updateStore((current) => {
     if (action === "set-pin") current.pinHash = hashPin(pin);
     return newSession(current);
   });
-
   return json(adminView(await readStore()), 200, sessionCookie(token));
 }
 
+function fail(message: string, status = 400, code?: string) {
+  return { message, status, code };
+}
+
 async function apply(body: Record<string, unknown>) {
-  if (body.action === "save-profile") return saveProfile(body);
-  if (body.action === "save-service") return saveService(body);
-  if (body.action === "delete-service") return remove("services", body.id);
-  if (body.action === "save-promotion") return savePromotion(body);
-  if (body.action === "delete-promotion") return remove("promotions", body.id);
-  if (body.action === "set-quote-status") return setStatus(body);
-  return "Ação desconhecida.";
+  if (body.action === "add-event") return addEvent(body);
+  if (body.action === "set-status") return setStatus(body);
+  if (body.action === "add-payment") return addPayment(body);
+  if (body.action === "delete-event") return remove("ev", body.id);
+  if (body.action === "add-expense") return addExpense(body);
+  if (body.action === "delete-expense") return remove("dp", body.id);
+  if (body.action === "caption") return caption(body);
+  if (body.action === "move-photo") return movePhoto(body);
+  if (body.action === "delete-photo") return deletePhoto(body);
+  if (body.action === "set-whatsapp") return setWhatsapp(body);
+  if (body.action === "publish") return publish();
+  return fail("Ação desconhecida.");
 }
 
-async function saveProfile(body: Record<string, unknown>) {
-  const name = clip(body.name, 60);
-  const slogan = clip(body.slogan, 140);
-  const about = clip(body.about, 600);
-  const city = clip(body.city, 60);
-  const hours = clip(body.hours, 120);
-  const whatsapp = normalizeWhatsapp(clip(body.whatsapp, 20));
-  if (name.length < 2) return "Escreva o nome do negócio.";
-  if (slogan.length < 8) return "Escreva uma frase curta de apresentação.";
-  if (whatsapp && (whatsapp.length < 12 || whatsapp.length > 13)) {
-    return "O WhatsApp precisa do DDD. Pode incluir o 55.";
+async function addEvent(body: Record<string, unknown>) {
+  const nome = clip(body.nome, 80);
+  const tipo = clip(body.tipo, 40);
+  const d = clip(body.d, 10);
+  const st = clip(body.st, 8);
+  if (nome.length < 2 || !/^\d{4}-\d{2}-\d{2}$/.test(d)) {
+    return fail("Preencha o nome do cliente e a data.");
   }
-  await updateStore((store) => {
-    store.profile = {
-      name,
-      slogan,
-      about,
-      city,
-      hours,
-      whatsapp,
-      example: false,
-    };
+  if (!types.has(tipo) || !isStatus(st)) return fail("Tipo ou situação inválidos.");
+  const conflict = await updateStore((store) => {
+    const taken = store.ev.some((item) => item.d === d && item.st !== "canc");
+    if (taken && st !== "canc" && body.force !== true) return true;
+    store.ev.push({
+      id: randomUUID(),
+      nome,
+      tipo,
+      d,
+      n: Math.min(5000, Math.round(amount(body.n))),
+      val: amount(body.val),
+      pago: amount(body.pago),
+      st: st as Status,
+    });
+    return false;
   });
-  return null;
-}
-
-async function saveService(body: Record<string, unknown>) {
-  const name = clip(body.name, 60);
-  const description = clip(body.description, 280);
-  const priceLabel = clip(body.priceLabel, 40);
-  const id = clip(body.id, 40);
-  if (name.length < 2) return "Dê um nome ao serviço.";
-  if (description.length < 8) return "Descreva o serviço em uma frase.";
-  await updateStore((store) => {
-    const next: Service = {
-      id: id || randomUUID(),
-      name,
-      description,
-      priceLabel,
-      active: body.active !== false,
-    };
-    const index = store.services.findIndex((item) => item.id === next.id);
-    if (index >= 0) store.services[index] = next;
-    else store.services.push(next);
-  });
-  return null;
-}
-
-async function savePromotion(body: Record<string, unknown>) {
-  const title = clip(body.title, 80);
-  const summary = clip(body.summary, 320);
-  const priceLabel = clip(body.priceLabel, 40);
-  const id = clip(body.id, 40);
-  if (title.length < 2) return "Dê um título à divulgação.";
-  if (summary.length < 8) return "Escreva o que está valendo.";
-  await updateStore((store) => {
-    const next: Promotion = {
-      id: id || randomUUID(),
-      title,
-      summary,
-      priceLabel,
-      published: body.published === true,
-    };
-    const index = store.promotions.findIndex((item) => item.id === next.id);
-    if (index >= 0) store.promotions[index] = next;
-    else store.promotions.unshift(next);
-  });
-  return null;
-}
-
-async function remove(list: "services" | "promotions", idValue: unknown) {
-  const id = clip(idValue, 40);
-  if (!id) return "Item não encontrado.";
-  await updateStore((store) => {
-    if (list === "services") {
-      store.services = store.services.filter((item) => item.id !== id);
-    } else {
-      store.promotions = store.promotions.filter((item) => item.id !== id);
-    }
-  });
-  return null;
+  return conflict ? fail("Já existe reserva nesta data.", 409, "ocupado") : null;
 }
 
 async function setStatus(body: Record<string, unknown>) {
   const id = clip(body.id, 40);
-  const status = body.status;
-  if (!id || typeof status !== "string" || !statuses.has(status as QuoteStatus)) {
-    return "Não deu para atualizar o orçamento.";
-  }
+  const st = clip(body.st, 8);
+  if (!id || !isStatus(st)) return fail("Não deu para atualizar a reserva.");
   let found = false;
   await updateStore((store) => {
-    const quote = store.quotes.find((item) => item.id === id);
-    if (!quote) return;
-    quote.status = status as QuoteStatus;
+    const event = store.ev.find((item) => item.id === id);
+    if (!event) return;
+    event.st = st;
     found = true;
   });
-  return found ? null : "Orçamento não encontrado.";
+  return found ? null : fail("Reserva não encontrada.", 404);
+}
+
+async function addPayment(body: Record<string, unknown>) {
+  const id = clip(body.id, 40);
+  const value = amount(body.amount);
+  if (!id || value <= 0) return fail("Informe um valor recebido.");
+  let found = false;
+  await updateStore((store) => {
+    const event = store.ev.find((item) => item.id === id);
+    if (!event) return;
+    event.pago = Math.round((event.pago + value) * 100) / 100;
+    found = true;
+  });
+  return found ? null : fail("Reserva não encontrada.", 404);
+}
+
+async function addExpense(body: Record<string, unknown>) {
+  const t = clip(body.t, 80);
+  const c = clip(body.c, 40);
+  const d = clip(body.d, 10);
+  const v = amount(body.v);
+  if (t.length < 2 || !/^\d{4}-\d{2}-\d{2}$/.test(d) || v <= 0) {
+    return fail("Preencha a descrição, a data e o valor.");
+  }
+  if (!categories.has(c)) return fail("Categoria inválida.");
+  await updateStore((store) => {
+    store.dp.push({ id: randomUUID(), t, c, d, v });
+  });
+  return null;
+}
+
+async function remove(list: "ev" | "dp", idValue: unknown) {
+  const id = clip(idValue, 40);
+  if (!id) return fail("Item não encontrado.", 404);
+  await updateStore((store) => {
+    if (list === "ev") store.ev = store.ev.filter((item) => item.id !== id);
+    else store.dp = store.dp.filter((item) => item.id !== id);
+  });
+  return null;
+}
+
+async function caption(body: Record<string, unknown>) {
+  const id = clip(body.id, 40);
+  const t = clip(body.t, 120);
+  if (!id) return fail("Foto não encontrada.", 404);
+  await updateStore((store) => {
+    const foto = store.fotos.find((item) => item.id === id);
+    if (foto) foto.t = t;
+  });
+  return null;
+}
+
+async function movePhoto(body: Record<string, unknown>) {
+  const id = clip(body.id, 40);
+  const dir = body.dir === 1 || body.dir === -1 ? body.dir : 0;
+  if (!id || !dir) return fail("Não deu para mover a foto.");
+  await updateStore((store) => {
+    const index = store.fotos.findIndex((item) => item.id === id);
+    const next = index + dir;
+    if (index < 0 || next < 0 || next >= store.fotos.length) return;
+    const [item] = store.fotos.splice(index, 1);
+    store.fotos.splice(next, 0, item);
+  });
+  return null;
+}
+
+async function deletePhoto(body: Record<string, unknown>) {
+  const id = clip(body.id, 40);
+  if (!id) return fail("Foto não encontrada.", 404);
+  await updateStore((store) => {
+    store.fotos = store.fotos.filter((item) => item.id !== id);
+    store.published.fotos = store.published.fotos.filter((item) => item.id !== id);
+  });
+  removeFotoFile(id);
+  return null;
+}
+
+async function setWhatsapp(body: Record<string, unknown>) {
+  const whatsapp = normalizeWhatsapp(clip(body.whatsapp, 20));
+  if (whatsapp && !isWhatsapp(whatsapp)) {
+    return fail("O WhatsApp precisa do DDD. Pode incluir o 55.");
+  }
+  await updateStore((store) => {
+    store.whatsapp = whatsapp;
+  });
+  return null;
+}
+
+async function publish() {
+  await updateStore((store) => {
+    store.published = {
+      busy: [...new Set(store.ev.filter((item) => item.st !== "canc").map((item) => item.d))],
+      fotos: store.fotos.map((foto) => ({ id: foto.id, t: foto.t })),
+    };
+  });
+  return null;
 }

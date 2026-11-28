@@ -1,32 +1,30 @@
 import type { Metadata } from "next";
-import { Fraunces, Outfit } from "next/font/google";
+import { Alfa_Slab_One, Karla } from "next/font/google";
+
 import "./globals.css";
 
-const outfit = Outfit({
-  variable: "--font-sans",
+const alfa = Alfa_Slab_One({
+  weight: "400",
   subsets: ["latin"],
+  variable: "--font-alfa",
 });
 
-const fraunces = Fraunces({
-  variable: "--font-fraunces",
+const karla = Karla({
+  weight: ["400", "600"],
   subsets: ["latin"],
+  variable: "--font-karla",
 });
 
 export const metadata: Metadata = {
-  title: "Celeiro Catavento — divulgação e orçamentos",
+  title: "Celeiro Catavento – Eventos no campo",
   description:
-    "Página do Celeiro Catavento, com divulgações e pedido de orçamento no WhatsApp.",
+    "Casamentos, aniversários e encontros de família em um celeiro de madeira cercado de pasto.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="pt-BR"
-      className={`${outfit.variable} ${fraunces.variable} h-full antialiased`}
-    >
-      <body className="flex min-h-full flex-col bg-background text-foreground">
-        {children}
-      </body>
+    <html lang="pt-BR" className={`${alfa.variable} ${karla.variable}`}>
+      <body>{children}</body>
     </html>
   );
 }

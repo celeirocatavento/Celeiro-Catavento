@@ -37,7 +37,7 @@ yarn-error.log*
 .vercel
 
 # dados locais da gestão
-/data/store.json
+/data/
 
 # typescript
 *.tsbuildinfo

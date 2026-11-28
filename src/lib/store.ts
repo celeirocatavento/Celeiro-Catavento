@@ -4,30 +4,52 @@ import {
   scryptSync,
   timingSafeEqual,
 } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-import { readRemote, usesSupabase, writeRemote } from "@/lib/db";
-import { seedStore, type Store } from "@/lib/model";
+import type { Despesa, Evento, Foto, Status } from "@/lib/model";
+
+export type Store = {
+  pinHash: string | null;
+  sessions: { hash: string; expiresAt: string }[];
+  whatsapp: string;
+  ev: Evento[];
+  dp: Despesa[];
+  fotos: Foto[];
+  published: { busy: string[]; fotos: { id: string; t: string }[] };
+};
 
 const filePath = path.join(process.cwd(), "data", "store.json");
+export const fotoDir = path.join(process.cwd(), "data", "fotos");
 
 let memory: Store | null = null;
+
+function empty(): Store {
+  return {
+    pinHash: null,
+    sessions: [],
+    whatsapp: "",
+    ev: [],
+    dp: [],
+    fotos: [],
+    published: { busy: [], fotos: [] },
+  };
+}
 
 function read(): Store {
   if (!memory) {
     try {
       const parsed = JSON.parse(readFileSync(filePath, "utf8")) as Store;
-      memory =
-        parsed?.profile && Array.isArray(parsed.services) ? parsed : seedStore();
+      memory = parsed?.published && Array.isArray(parsed.ev) ? parsed : empty();
     } catch {
-      memory = seedStore();
+      memory = empty();
     }
   }
   const now = new Date().toISOString();
-  memory.sessions = (memory.sessions ?? []).filter(
-    (session) => session.expiresAt > now,
-  );
+  memory.sessions = (memory.sessions ?? []).filter((session) => session.expiresAt > now);
+  memory.fotos = memory.fotos ?? [];
+  memory.dp = memory.dp ?? [];
+  memory.published = memory.published ?? { busy: [], fotos: [] };
   return memory;
 }
 
@@ -41,26 +63,15 @@ function write(store: Store) {
   }
 }
 
-export function storageMode(): "supabase" | "arquivo" {
-  return usesSupabase() ? "supabase" : "arquivo";
+export async function readStore() {
+  return read();
 }
 
 export async function updateStore<T>(change: (store: Store) => T) {
-  if (usesSupabase()) {
-    const store = await readRemote();
-    const result = change(store);
-    await writeRemote(store);
-    return result;
-  }
   const store = read();
   const result = change(store);
   write(store);
   return result;
-}
-
-export async function readStore() {
-  if (usesSupabase()) return readRemote();
-  return read();
 }
 
 export function hashPin(pin: string) {
@@ -93,8 +104,7 @@ export function sessionIsValid(store: Store, token: string | undefined) {
   if (!token) return false;
   const hash = createHash("sha256").update(token).digest("hex");
   return store.sessions.some(
-    (session) =>
-      session.hash === hash && session.expiresAt > new Date().toISOString(),
+    (session) => session.hash === hash && session.expiresAt > new Date().toISOString(),
   );
 }
 
@@ -106,9 +116,9 @@ export function dropSession(store: Store, token: string | undefined) {
 
 export function publicView(store: Store) {
   return {
-    profile: store.profile,
-    services: store.services.filter((service) => service.active),
-    promotions: store.promotions.filter((promotion) => promotion.published),
+    busy: store.published.busy,
+    fotos: store.published.fotos,
+    whatsapp: store.whatsapp,
   };
 }
 
@@ -116,21 +126,26 @@ export function adminView(store: Store) {
   return {
     authenticated: true as const,
     needsPin: false as const,
-    profile: store.profile,
-    services: store.services,
-    promotions: store.promotions,
-    quotes: [...store.quotes].sort((a, b) =>
-      a.createdAt < b.createdAt ? 1 : -1,
-    ),
-    storage: storageMode(),
+    whatsapp: store.whatsapp,
+    ev: store.ev,
+    dp: store.dp,
+    fotos: store.fotos,
+    publishedBusy: store.published.busy,
   };
 }
 
-export function gateView(store: Store) {
-  if (!store.pinHash) {
-    return { authenticated: false as const, needsPin: true as const };
-  }
-  return { authenticated: false as const, needsPin: false as const };
+export function isStatus(value: string): value is Status {
+  return value === "pre" || value === "conf" || value === "real" || value === "canc";
 }
 
-export type AdminSnapshot = ReturnType<typeof adminView>;
+export function fotoPath(id: string) {
+  return path.join(fotoDir, `${id}.jpg`);
+}
+
+export function removeFotoFile(id: string) {
+  try {
+    unlinkSync(fotoPath(id));
+  } catch {
+    // O arquivo já pode ter saído.
+  }
+}
