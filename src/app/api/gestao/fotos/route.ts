@@ -6,6 +6,7 @@ import type { NextRequest } from "next/server";
 import { hasSession, json, openRequest, sameOrigin } from "@/lib/api-guard";
 import { clip } from "@/lib/model";
 import { adminView, fotoDir, fotoPath, readStore, updateStore } from "@/lib/store";
+import { usesSupabase, writeFotoBytes } from "@/lib/supabase";
 
 export async function POST(request: NextRequest) {
   await openRequest();
@@ -29,8 +30,11 @@ export async function POST(request: NextRequest) {
 
   const id = randomUUID();
   const bytes = Buffer.from(await file.arrayBuffer());
-  await mkdir(fotoDir, { recursive: true });
-  await writeFile(fotoPath(id), bytes);
+  if (usesSupabase()) await writeFotoBytes(id, bytes);
+  else {
+    await mkdir(fotoDir, { recursive: true });
+    await writeFile(fotoPath(id), bytes);
+  }
   await updateStore((current) => {
     current.fotos.push({ id, t: "", k: key || file.name });
   });

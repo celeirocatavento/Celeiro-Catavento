@@ -8,6 +8,7 @@ import { mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import type { Despesa, Evento, Foto, Status } from "@/lib/model";
+import { deleteFotoBytes, loadDocument, saveDocument, usesSupabase } from "@/lib/supabase";
 
 export type Store = {
   pinHash: string | null;
@@ -63,14 +64,33 @@ function write(store: Store) {
   }
 }
 
+function usable(value: Store | null): Store {
+  if (!value?.published || !Array.isArray(value.ev)) return empty();
+  const now = new Date().toISOString();
+  value.sessions = (value.sessions ?? []).filter((session) => session.expiresAt > now);
+  value.fotos = value.fotos ?? [];
+  value.dp = value.dp ?? [];
+  value.published = value.published ?? { busy: [], fotos: [] };
+  value.published.fotos = value.published.fotos ?? [];
+  value.published.busy = value.published.busy ?? [];
+  return value;
+}
+
 export async function readStore() {
-  return read();
+  if (!usesSupabase()) return read();
+  return usable(await loadDocument<Store | null>(null));
 }
 
 export async function updateStore<T>(change: (store: Store) => T) {
-  const store = read();
+  if (!usesSupabase()) {
+    const store = read();
+    const result = change(store);
+    write(store);
+    return result;
+  }
+  const store = usable(await loadDocument<Store | null>(null));
   const result = change(store);
-  write(store);
+  await saveDocument(store);
   return result;
 }
 
@@ -142,7 +162,8 @@ export function fotoPath(id: string) {
   return path.join(fotoDir, `${id}.jpg`);
 }
 
-export function removeFotoFile(id: string) {
+export async function removeFotoFile(id: string) {
+  if (await deleteFotoBytes(id)) return;
   try {
     unlinkSync(fotoPath(id));
   } catch {

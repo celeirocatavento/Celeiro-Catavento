@@ -215,7 +215,7 @@ async function deletePhoto(body: Record<string, unknown>) {
     store.fotos = store.fotos.filter((item) => item.id !== id);
     store.published.fotos = store.published.fotos.filter((item) => item.id !== id);
   });
-  removeFotoFile(id);
+  await removeFotoFile(id);
   return null;
 }
 
