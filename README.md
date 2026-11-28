@@ -19,9 +19,11 @@ Na Vercel, com `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY`, a gestão vai para 
 
 ## Publicar
 
-1. O repositório no GitHub é [AlairSilva96/Celeiro-Catavento](https://github.com/AlairSilva96/Celeiro-Catavento).
-2. Importe esse repositório na [Vercel](https://vercel.com/new/clone?repository-url=https://github.com/AlairSilva96/Celeiro-Catavento).
-3. Crie o projeto no [Supabase](https://supabase.com/dashboard/new), abra o SQL Editor e rode `supabase/schema.sql`.
+A publicação usa as contas do cliente. Abra cada link já logado nessa conta.
+
+1. Crie o repositório no [GitHub do cliente](https://github.com/new).
+2. Importe esse repositório na [Vercel do cliente](https://vercel.com/new).
+3. Crie o projeto no [Supabase do cliente](https://supabase.com/dashboard/new), abra o SQL Editor e rode `supabase/schema.sql`.
 4. Ligue os dois na [integração Supabase da Vercel](https://vercel.com/integrations/supabase) e faça um novo deploy.
 
 ## Rodar localmente
