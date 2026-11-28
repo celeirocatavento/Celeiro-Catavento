@@ -15,14 +15,14 @@ O WhatsApp começa vazio. Informe o número na gestão, em Site público, antes 
 
 Sem o Supabase, a gestão grava em `data/store.json` e as fotos em `data/fotos/`, na máquina que está rodando o app. Esses arquivos não vão para o git. O PIN fica como hash, e a sessão fica num cookie `httpOnly`.
 
-Na Vercel, com `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY`, a gestão vai para a tabela `celeiro` e as fotos para o bucket `fotos`. A integração da Vercel também pode preencher `NEXT_PUBLIC_SUPABASE_URL` no lugar de `SUPABASE_URL`. A chave de serviço fica só no servidor.
+Na Vercel, com `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` (ou `SUPABASE_SECRET_KEY`), a gestão vai para a tabela `celeiro` e as fotos para o bucket `fotos`. A integração da Vercel também pode preencher `NEXT_PUBLIC_SUPABASE_URL` no lugar de `SUPABASE_URL`. A chave de serviço fica só no servidor.
 
 ## Publicar
 
 A publicação usa as contas do cliente. Abra cada link já logado nessa conta.
 
-1. Crie o repositório no [GitHub do cliente](https://github.com/new).
-2. Importe esse repositório na [Vercel do cliente](https://vercel.com/new).
+1. O repositório do cliente é [celeirocatavento/Celeiro-Catavento](https://github.com/celeirocatavento/Celeiro-Catavento).
+2. Importe esse repositório na [Vercel do cliente](https://vercel.com/new/clone?repository-url=https://github.com/celeirocatavento/Celeiro-Catavento).
 3. Crie o projeto no [Supabase do cliente](https://supabase.com/dashboard/new), abra o SQL Editor e rode `supabase/schema.sql`.
 4. Ligue os dois na [integração Supabase da Vercel](https://vercel.com/integrations/supabase) e faça um novo deploy.
 
