@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  serverExternalPackages: ["pg"],
   devIndicators: false,
   cacheComponents: true,
   partialPrefetching: true,

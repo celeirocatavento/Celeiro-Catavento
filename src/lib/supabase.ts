@@ -21,13 +21,77 @@ export function usesSupabase() {
   return supabaseConfig() !== null;
 }
 
+const emptyDocument = {
+  pinHash: null,
+  sessions: [],
+  whatsapp: "",
+  ev: [],
+  dp: [],
+  fotos: [],
+  published: { busy: [], fotos: [] },
+};
+
 export async function loadDocument<T>(fallback: T): Promise<T> {
   const db = database();
   if (!db) return fallback;
-  const { data, error } = await db.from("celeiro").select("data").eq("id", 1).maybeSingle();
+  let { data, error } = await db.from("celeiro").select("data").eq("id", 1).maybeSingle();
+  if (error?.code === "PGRST205") {
+    await ensureCeleiroTable();
+    for (let attempt = 0; attempt < 4 && error; attempt += 1) {
+      await delay(500);
+      ({ data, error } = await db.from("celeiro").select("data").eq("id", 1).maybeSingle());
+    }
+  }
   if (error) throw new Error("Não consegui ler os dados no Supabase.");
   if (!data?.data || typeof data.data !== "object") return fallback;
   return data.data as T;
+}
+
+let ensuring: Promise<void> | null = null;
+
+function ensureCeleiroTable() {
+  ensuring ??= createCeleiroTable().finally(() => {
+    ensuring = null;
+  });
+  return ensuring;
+}
+
+async function createCeleiroTable() {
+  const connectionString = relaxedSsl(process.env.POSTGRES_URL_NON_POOLING || process.env.POSTGRES_URL || "");
+  if (!connectionString) throw new Error("Não consegui preparar a tabela no Supabase.");
+  const { Client } = await import("pg");
+  const client = new Client({ connectionString, ssl: { rejectUnauthorized: false } });
+  await client.connect();
+  try {
+    await client.query(`create table if not exists public.celeiro (
+      id integer primary key,
+      data jsonb not null
+    )`);
+    await client.query(
+      `insert into public.celeiro (id, data) values (1, $1::jsonb) on conflict (id) do nothing`,
+      [JSON.stringify(emptyDocument)],
+    );
+    await client.query(`alter table public.celeiro enable row level security`);
+    await client.query(`notify pgrst, 'reload schema'`);
+  } finally {
+    await client.end();
+  }
+}
+
+function delay(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function relaxedSsl(value: string) {
+  if (!value) return "";
+  try {
+    const url = new URL(value);
+    url.searchParams.delete("uselibpqcompat");
+    url.searchParams.set("sslmode", "no-verify");
+    return url.toString();
+  } catch {
+    return value.replace(/sslmode=[^&]*/g, "sslmode=no-verify");
+  }
 }
 
 export async function saveDocument(data: unknown) {
