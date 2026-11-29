@@ -14,6 +14,7 @@ import {
   normalizeWhatsapp,
   type Status,
 } from "@/lib/model";
+import { loginEmail } from "@/lib/login-name";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 
@@ -37,14 +38,35 @@ async function gate() {
 export async function signIn(_prev: { error: string }, formData: FormData) {
   const supabase = await createClient();
   if (!supabase) return { error: "A gestão ainda não está ligada ao Supabase." };
-  const email = String(formData.get("email") || "");
+  const typed = String(formData.get("usuario") || "");
   const password = String(formData.get("password") || "");
-  const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+  const direct = loginEmail(typed);
+  if (!direct || !password) return { error: "Usuário ou senha incorretos" };
+  let { error } = await supabase.auth.signInWithPassword({ email: direct, password });
+  if (error && !typed.includes("@")) {
+    const found = await emailForUsername(typed);
+    if (found && found !== direct) {
+      ({ error } = await supabase.auth.signInWithPassword({ email: found, password }));
+    }
+  }
   if (error) {
     if (error.status === 429) return { error: "Muitas tentativas. Tente de novo em instantes." };
-    return { error: "E-mail ou senha incorretos" };
+    return { error: "Usuário ou senha incorretos" };
   }
   redirect(safeNext(String(formData.get("next") || "")));
+}
+
+async function emailForUsername(value: string) {
+  const service = createServiceClient();
+  if (!service) return "";
+  const want = value.trim().toLowerCase();
+  const { data } = await service.auth.admin.listUsers({ page: 1, perPage: 200 });
+  const found = data.users.find((user) => {
+    const meta = user.user_metadata ?? {};
+    const names = [meta.usuario, meta.username, user.email?.split("@")[0]];
+    return names.some((name) => String(name || "").toLowerCase() === want);
+  });
+  return found?.email || "";
 }
 
 export async function signOut() {
@@ -53,11 +75,13 @@ export async function signOut() {
   redirect("/admin/login");
 }
 
-export async function sendReset(email: string) {
+export async function sendReset(usuario: string) {
   const supabase = await createClient();
   if (!supabase) return { error: "A gestão ainda não está ligada ao Supabase." };
+  const email = loginEmail(usuario) || (await emailForUsername(usuario));
+  if (!email) return { error: "Não foi possível enviar o e-mail agora." };
   const redirectTo = `${siteOrigin()}/admin/auth/callback`;
-  const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo });
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
   if (error) {
     if (error.status === 429) return { error: "Muitas tentativas. Tente de novo em instantes." };
     return { error: "Não foi possível enviar o e-mail agora." };

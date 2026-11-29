@@ -17,7 +17,7 @@ export default async function LoginPage({
         <b style={{ fontFamily: "var(--font-alfa), Georgia, serif", fontWeight: 400, color: "var(--red)", fontSize: "1.35rem" }}>
           Celeiro Catavento
         </b>
-        <p className="m">Entre com o e-mail da gestão.</p>
+        <p className="m">Entre com o usuário da gestão.</p>
         {blocked ? <p className="m" style={{ color: "var(--red)" }}>Esta conta não está autorizada.</p> : null}
         <LoginForm nextPath={next} />
       </div>

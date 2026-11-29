@@ -39,14 +39,14 @@ export function ResetForm({ ready }: { ready: boolean }) {
         void sendReset(email).then((result) => {
           setPending(false);
           if (result?.error) setError(result.error);
-          else setMessage("Se este e-mail estiver na gestão, enviamos o link para redefinir a senha.");
+          else setMessage("Se esta conta puder receber e-mail, enviamos o link para redefinir a senha.");
         });
       }}
     >
-      <p className="m">Informe o e-mail da gestão. Enviaremos um link para criar outra senha.</p>
+      <p className="m">Informe o usuário da gestão. Se a conta tiver um e-mail que receba mensagens, enviamos o link para criar outra senha.</p>
       <label>
-        E-mail
-        <input type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required />
+        Usuário
+        <input autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required />
       </label>
       {error ? <p className="m" style={{ color: "var(--red)" }}>{error}</p> : null}
       {message ? <p className="m">{message}</p> : null}

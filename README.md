@@ -1,6 +1,6 @@
 # Celeiro Catavento
 
-Site público do Celeiro Catavento e a gestão de reservas, despesas e fotos. O visitante vê o celeiro, as datas livres e o botão de orçamento. A gestão fica em `/admin` e pede e-mail e senha.
+Site público do Celeiro Catavento e a gestão de reservas, despesas e fotos. O visitante vê o celeiro, as datas livres e o botão de orçamento. A gestão fica em `/admin` e pede usuário e senha. O e-mail não é obrigatório.
 
 ## Variáveis
 
@@ -23,10 +23,10 @@ Desligue o cadastro público: Authentication → Sign In / Providers → Email �
 
 Crie o administrador:
 
-1. Authentication → Users → Add user. Informe e-mail e senha e confirme o e-mail.
+1. Authentication → Users → Add user. No campo de e-mail, use `usuario@celeiro.local`, trocando `usuario` pelo nome de acesso. A senha é a da gestão. Confirme o usuário. Esse endereço não precisa existir; na tela de login digita-se só o usuário, por exemplo `usuario`.
 2. Copie o UUID do usuário e rode `insert into public.admins (user_id) values ('UUID-DO-USUARIO');`.
 
-Para um segundo editor, repita os dois passos com o e-mail dessa pessoa. Quem entra com e-mail e senha mas não está em `admins` não lê nem grava reservas, despesas ou fotos.
+Para um segundo editor, repita os dois passos com outro usuário. Quem entra e não está em `admins` não lê nem grava reservas, despesas ou fotos. Uma conta sem e-mail real troca a senha em Authentication → Users.
 
 O limite de tentativas de login é o do Supabase Auth.
 
@@ -47,7 +47,7 @@ O servidor sobe em http://127.0.0.1:4317.
 
 1. Abra `/`. Não há link para a gestão, nem no topo nem no rodapé.
 2. Abra `/admin`. A página vai para `/admin/login`.
-3. Entre com o e-mail e a senha certos. A gestão abre no painel. Uma senha errada mostra "E-mail ou senha incorretos".
+3. Entre com o usuário e a senha certos. A gestão abre no painel. Uma senha errada mostra "Usuário ou senha incorretos".
 4. **Sair** volta para `/admin/login` e a gestão pede login de novo.
 5. Um usuário autenticado fora de `admins` vê que a conta não está autorizada e não recebe os dados.
 6. Sem sessão, `select` em `reservas` ou `despesas` com a chave anônima não devolve linhas.

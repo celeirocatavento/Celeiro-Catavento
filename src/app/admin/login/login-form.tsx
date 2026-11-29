@@ -11,8 +11,8 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
     <form action={action} className="fm">
       <input type="hidden" name="next" value={nextPath} />
       <label>
-        E-mail
-        <input type="email" name="email" autoComplete="username" required />
+        Usuário
+        <input name="usuario" autoComplete="username" required />
       </label>
       <label>
         Senha
