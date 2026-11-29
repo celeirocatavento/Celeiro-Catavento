@@ -11,10 +11,12 @@ export function PublicSite({
   busy,
   fotos,
   whatsapp,
+  mensagem = "",
 }: {
   busy: string[];
   fotos: PublicFoto[];
   whatsapp: string;
+  mensagem?: string;
 }) {
   const [month, setMonth] = useState(() => new Date());
   const [chosen, setChosen] = useState("");
@@ -23,7 +25,7 @@ export function PublicSite({
   const today = new Date();
   const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
   const occupied = new Set(busy);
-  const text = quoteMessage(chosen);
+  const text = quoteMessage(chosen, mensagem);
   const link = isWhatsapp(whatsapp)
     ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(text)}`
     : "";

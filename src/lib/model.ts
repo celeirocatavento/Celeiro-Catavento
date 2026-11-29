@@ -85,11 +85,14 @@ export function isWhatsapp(digits: string) {
   return digits.length >= 12 && digits.length <= 13;
 }
 
-export function quoteMessage(date: string) {
-  return [
-    "Olá! Gostaria de pedir um orçamento para um evento no Celeiro Catavento.",
-    "Tipo de evento: ",
-    `Data: ${date ? showDay(date) : ""}`,
-    "Número de convidados: ",
-  ].join("\n");
+export const defaultQuote = [
+  "Olá! Gostaria de pedir um orçamento para um evento no Celeiro Catavento.",
+  "Tipo de evento: ",
+  "Data: {data}",
+  "Número de convidados: ",
+].join("\n");
+
+export function quoteMessage(date: string, template?: string) {
+  const source = template?.trim() || defaultQuote;
+  return source.split("{data}").join(date ? showDay(date) : "");
 }

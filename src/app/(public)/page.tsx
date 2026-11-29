@@ -7,7 +7,7 @@ export default async function HomePage() {
   const data = await loadPublic();
   return (
     <div className="wrap" id="app">
-      <PublicSite busy={data.busy} fotos={data.fotos} whatsapp={data.whatsapp} />
+      <PublicSite busy={data.busy} fotos={data.fotos} whatsapp={data.whatsapp} mensagem={data.mensagem} />
     </div>
   );
 }

@@ -10,6 +10,7 @@ import {
   CATEGORIAS,
   STATUS,
   TIPOS,
+  defaultQuote,
   money,
   showDay,
   todayIso,
@@ -22,6 +23,7 @@ import {
 export type AdminData = {
   usuario: string;
   whatsapp: string;
+  mensagem: string;
   ev: Evento[];
   dp: Despesa[];
   fotos: Foto[];
@@ -160,6 +162,7 @@ function Painel({
   });
   const max = Math.max(1, ...Object.values(cats));
   const [phone, setPhone] = useState(data.whatsapp);
+  const [message, setMessage] = useState(data.mensagem || defaultQuote);
   const [publishNote, setPublishNote] = useState("");
 
   return (
@@ -203,12 +206,17 @@ function Painel({
         O calendário do site público mostra as datas ocupadas da última vez que você publicou.
         As fotos entram junto.
       </p>
+      <p>
+        <a className="lk" href="/" target="_blank" rel="noopener">
+          Abrir o site público
+        </a>
+      </p>
       <form
-        className="fm"
+        className="fm one"
         onSubmit={(event) => {
           event.preventDefault();
-          void onAction({ action: "set-whatsapp", whatsapp: phone }).then((result) => {
-            setPublishNote(result?.error || "Número salvo.");
+          void onAction({ action: "set-whatsapp", whatsapp: phone, mensagem: message }).then((result) => {
+            setPublishNote(result?.error || "Número e mensagem salvos.");
           });
         }}
       >
@@ -216,8 +224,18 @@ function Painel({
           WhatsApp dos orçamentos
           <input value={phone} onChange={(event) => setPhone(event.target.value)} inputMode="tel" />
         </label>
+        <label>
+          Mensagem do WhatsApp
+          <textarea
+            value={message}
+            onChange={(event) => setMessage(event.target.value)}
+            rows={6}
+            maxLength={1000}
+          />
+        </label>
+        <p className="m">Escreva {"{data}"} no ponto em que a data escolhida no calendário deve aparecer.</p>
         <button className="btn" type="submit">
-          Salvar número
+          Salvar
         </button>
       </form>
       <p style={{ display: "flex", gap: "0.6rem", alignItems: "center", flexWrap: "wrap" }}>

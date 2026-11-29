@@ -51,6 +51,8 @@ insert into public.site (id, whatsapp)
 values (1, '')
 on conflict (id) do nothing;
 
+alter table public.site add column if not exists mensagem text not null default '';
+
 insert into storage.buckets (id, name, public)
 values ('fotos', 'fotos', false)
 on conflict (id) do nothing;
@@ -127,7 +129,7 @@ where publica;
 
 create or replace view public.site_publico
 with (security_invoker = false) as
-select whatsapp
+select whatsapp, mensagem
 from public.site
 where id = 1;
 

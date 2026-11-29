@@ -295,9 +295,10 @@ export async function adminAction(body: Record<string, unknown>) {
 
   if (action === "set-whatsapp") {
     const whatsapp = normalizeWhatsapp(clip(body.whatsapp, 20));
+    const mensagem = clip(body.mensagem, 1000);
     if (whatsapp && !isWhatsapp(whatsapp)) return { error: "O WhatsApp precisa do DDD. Pode incluir o 55." };
-    const { error } = await db.from("site").upsert({ id: 1, whatsapp });
-    if (error) return { error: "Não consegui salvar o número." };
+    const { error } = await db.from("site").upsert({ id: 1, whatsapp, mensagem });
+    if (error) return { error: "Não consegui salvar." };
     return done();
   }
 
