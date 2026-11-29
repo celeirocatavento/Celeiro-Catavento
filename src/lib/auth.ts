@@ -4,8 +4,19 @@ import { redirect } from "next/navigation";
 import { safeNext } from "@/lib/safe-next";
 import { ensureSchema } from "@/lib/supabase/migrate";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
 
 export { safeNext };
+
+export async function hasAnyAdmin() {
+  await ensureSchema();
+  const service = createServiceClient();
+  if (!service) return false;
+  const { count, error } = await service.from("admins").select("user_id", { count: "exact", head: true });
+  if (!error) return (count ?? 0) > 0;
+  const { data } = await service.auth.admin.listUsers({ page: 1, perPage: 1 });
+  return (data?.users.length ?? 0) > 0;
+}
 
 export async function readSession() {
   await connection();

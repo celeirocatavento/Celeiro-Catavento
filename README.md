@@ -21,12 +21,7 @@ No SQL Editor do Supabase, rode `supabase/migrations/20261129000000_admin_auth.s
 
 Desligue o cadastro público: Authentication → Sign In / Providers → Email → desmarque **Allow new users to sign up**.
 
-Crie o administrador:
-
-1. Authentication → Users → Add user. No campo de e-mail, use `usuario@celeiro.local`, trocando `usuario` pelo nome de acesso. A senha é a da gestão. Confirme o usuário. Esse endereço não precisa existir; na tela de login digita-se só o usuário, por exemplo `usuario`.
-2. Copie o UUID do usuário e rode `insert into public.admins (user_id) values ('UUID-DO-USUARIO');`.
-
-Para um segundo editor, repita os dois passos com outro usuário. Quem entra e não está em `admins` não lê nem grava reservas, despesas ou fotos. Uma conta sem e-mail real troca a senha em Authentication → Users.
+Na primeira visita a `/admin/login`, o app pede para criar o usuário e a senha. Não é preciso abrir o Supabase para isso. Depois de entrar, o painel tem o bloco **Sua conta**, onde o usuário e a senha são trocados. A senha atual confirma a troca. Quem entra e não está em `admins` não lê nem grava reservas, despesas ou fotos.
 
 O limite de tentativas de login é o do Supabase Auth.
 

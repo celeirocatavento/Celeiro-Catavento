@@ -91,6 +91,9 @@ h2 { font-size: clamp(1.6rem, 4.5vw, 2.3rem); margin-bottom: 1.2rem; }
 
 label { display: grid; gap: 0.2rem; font-size: 0.85rem; font-weight: 600; color: var(--muted); }
 input, select { font: inherit; padding: 0.55rem; border: 1.5px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); width: 100%; }
+.pw { position: relative; display: block; }
+.pw input { padding-right: 5.4rem; }
+.pw-btn { position: absolute; right: 0.35rem; top: 50%; transform: translateY(-50%); width: auto; border: 0; background: none; color: var(--red); font: 600 0.82rem var(--font-karla), sans-serif; cursor: pointer; padding: 0.25rem 0.35rem; }
 footer { padding: 1.5rem 0 5rem; color: var(--muted); border-top: 1px solid var(--line); font-size: 0.92rem; }
 
 .barn .w { fill: var(--red); }
@@ -110,6 +113,7 @@ nav a[aria-current="page"], nav button[aria-selected="true"] { color: var(--red)
 .stat small { color: var(--muted); display: block; }
 .stat b { font-size: 1.3rem; }
 .fm { display: grid; gap: 0.7rem; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); align-items: end; }
+.fm.one { grid-template-columns: 1fr; }
 .list { display: grid; gap: 0.6rem; margin-top: 0.8rem; }
 .row { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; justify-content: space-between; align-items: center; }
 .m { color: var(--muted); font-size: 0.9rem; }

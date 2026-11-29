@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { readSession, safeNext } from "@/lib/auth";
+import { hasAnyAdmin, readSession, safeNext } from "@/lib/auth";
 import { siteOrigin } from "@/lib/site";
 import {
   CATEGORIAS,
@@ -14,7 +14,7 @@ import {
   normalizeWhatsapp,
   type Status,
 } from "@/lib/model";
-import { loginEmail } from "@/lib/login-name";
+import { displayLogin, loginEmail } from "@/lib/login-name";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 
@@ -67,6 +67,77 @@ async function emailForUsername(value: string) {
     return names.some((name) => String(name || "").toLowerCase() === want);
   });
   return found?.email || "";
+}
+
+export async function createFirstAdmin(_prev: { error: string }, formData: FormData) {
+  if (await hasAnyAdmin()) return { error: "Já existe um usuário da gestão. Entre com ele." };
+  const typed = String(formData.get("usuario") || "");
+  const password = String(formData.get("password") || "");
+  const confirm = String(formData.get("confirmar") || "");
+  const email = loginEmail(typed);
+  if (!email || typed.includes("@")) return { error: "Use um usuário com letras e números, sem espaços." };
+  if (password.length < 8) return { error: "A senha precisa ter pelo menos 8 caracteres." };
+  if (password !== confirm) return { error: "A confirmação da senha não confere." };
+  const service = createServiceClient();
+  const supabase = await createClient();
+  if (!service || !supabase) return { error: "A gestão ainda não está ligada ao Supabase." };
+  const created = await service.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    user_metadata: { usuario: typed.trim() },
+  });
+  if (created.error || !created.data.user) return { error: "Não foi possível criar o usuário." };
+  const { error: allowError } = await service.from("admins").insert({ user_id: created.data.user.id });
+  if (allowError) {
+    await service.auth.admin.deleteUser(created.data.user.id);
+    return { error: "Não foi possível criar o usuário." };
+  }
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) return { error: "O usuário foi criado, mas a entrada falhou. Tente entrar de novo." };
+  redirect("/admin");
+}
+
+export async function updateAccount(_prev: { error: string; ok?: string }, formData: FormData) {
+  const session = await readSession();
+  if (!session.user || !session.admin || !session.supabase) return { error: "Entre de novo para alterar o acesso." };
+  const service = createServiceClient();
+  if (!service) return { error: "A gestão ainda não está ligada ao Supabase." };
+  const currentPassword = String(formData.get("senhaAtual") || "");
+  const nextPassword = String(formData.get("novaSenha") || "");
+  const confirm = String(formData.get("confirmar") || "");
+  const typed = String(formData.get("usuario") || "");
+  const email = loginEmail(typed);
+  const currentEmail = session.user.email || "";
+  if (!currentPassword) return { error: "Informe a senha atual." };
+  if (!email || typed.includes("@")) return { error: "Use um usuário com letras e números, sem espaços." };
+  const check = await session.supabase.auth.signInWithPassword({ email: currentEmail, password: currentPassword });
+  if (check.error) return { error: "Senha atual incorreta." };
+  if (nextPassword || confirm) {
+    if (nextPassword.length < 8) return { error: "A nova senha precisa ter pelo menos 8 caracteres." };
+    if (nextPassword !== confirm) return { error: "A confirmação da senha não confere." };
+  }
+  const sameName = displayLogin(currentEmail, session.user.user_metadata) === typed.trim();
+  if (sameName && !nextPassword) return { error: "Nada para alterar." };
+  if (!sameName) {
+    const { data } = await service.auth.admin.listUsers({ page: 1, perPage: 200 });
+    const taken = data.users.some((user) => user.id !== session.user?.id && user.email?.toLowerCase() === email);
+    if (taken) return { error: "Este usuário já está em uso." };
+  }
+  const saved = await service.auth.admin.updateUserById(session.user.id, {
+    email,
+    email_confirm: true,
+    user_metadata: { ...session.user.user_metadata, usuario: typed.trim() },
+    ...(nextPassword ? { password: nextPassword } : {}),
+  });
+  if (saved.error) return { error: "Não foi possível salvar o acesso." };
+  const { error } = await session.supabase.auth.signInWithPassword({
+    email,
+    password: nextPassword || currentPassword,
+  });
+  if (error) return { error: "O acesso foi salvo. Entre de novo com os dados novos." };
+  revalidatePath("/admin", "layout");
+  return { error: "", ok: "Usuário e senha atualizados." };
 }
 
 export async function signOut() {

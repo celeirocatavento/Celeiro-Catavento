@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useActionState } from "react";
 
 import { sendReset, updatePassword } from "@/app/admin/actions";
+import { PasswordField } from "@/components/password-field";
 
 export function ResetForm({ ready }: { ready: boolean }) {
   const [email, setEmail] = useState("");
@@ -18,10 +19,7 @@ export function ResetForm({ ready }: { ready: boolean }) {
     return (
       <form action={passwordAction}>
         <p className="m">Escolha uma senha nova para a gestão.</p>
-        <label>
-          Nova senha
-          <input type="password" name="password" autoComplete="new-password" required minLength={8} />
-        </label>
+        <PasswordField label="Nova senha" name="password" autoComplete="new-password" required minLength={8} />
         {passwordState.error ? <p className="m" style={{ color: "var(--red)" }}>{passwordState.error}</p> : null}
         <button className="btn" type="submit" disabled={passwordPending} style={{ marginTop: "0.8rem" }}>
           Salvar senha

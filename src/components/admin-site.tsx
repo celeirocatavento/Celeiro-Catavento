@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
 import { adminAction } from "@/app/admin/actions";
+import { AccountForm } from "@/components/account-form";
 
 import { Calendar } from "@/components/calendar";
 import {
@@ -20,6 +21,7 @@ import {
 } from "@/lib/model";
 
 export type AdminData = {
+  usuario: string;
   whatsapp: string;
   ev: Evento[];
   dp: Despesa[];
@@ -163,6 +165,9 @@ function Painel({
 
   return (
     <>
+      <h2>Sua conta</h2>
+      <p className="m">Troque o usuário e a senha por aqui. A senha atual confirma a mudança.</p>
+      <AccountForm usuario={data.usuario} />
       <div className="grid">
         <Stat label="Próximos eventos" value={String(upcoming.length)} />
         <Stat label="A receber" value={money(due)} />

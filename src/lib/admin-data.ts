@@ -1,9 +1,11 @@
 import { connection } from "next/server";
 
 import { readSession } from "@/lib/auth";
+import { displayLogin } from "@/lib/login-name";
 import type { Despesa, Evento, Foto, Status } from "@/lib/model";
 
 export type AdminData = {
+  usuario: string;
   whatsapp: string;
   ev: Evento[];
   dp: Despesa[];
@@ -11,7 +13,7 @@ export type AdminData = {
   publishedBusy: string[];
 };
 
-const empty: AdminData = { whatsapp: "", ev: [], dp: [], fotos: [], publishedBusy: [] };
+const empty: AdminData = { usuario: "", whatsapp: "", ev: [], dp: [], fotos: [], publishedBusy: [] };
 
 export async function loadAdminData(): Promise<AdminData | null> {
   await connection();
@@ -36,6 +38,7 @@ export async function loadAdminData(): Promise<AdminData | null> {
     publicada: Boolean(row.publicada),
   }));
   return {
+    usuario: displayLogin(session.user.email, session.user.user_metadata),
     whatsapp: (site.data?.whatsapp as string) || "",
     ev: events.map(({ publicada: _publicada, ...event }) => event),
     dp: (despesas.data || []).map((row) => ({

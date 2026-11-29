@@ -3,28 +3,35 @@
 import Link from "next/link";
 import { useActionState } from "react";
 
-import { signIn } from "@/app/admin/actions";
+import { createFirstAdmin, signIn } from "@/app/admin/actions";
+import { PasswordField } from "@/components/password-field";
 
-export function LoginForm({ nextPath }: { nextPath: string }) {
-  const [state, action, pending] = useActionState(signIn, { error: "" });
+export function LoginForm({ nextPath, first }: { nextPath: string; first: boolean }) {
+  const [state, action, pending] = useActionState(first ? createFirstAdmin : signIn, { error: "" });
   return (
-    <form action={action} className="fm">
+    <form action={action} className="fm one">
       <input type="hidden" name="next" value={nextPath} />
       <label>
         Usuário
         <input name="usuario" autoComplete="username" required />
       </label>
-      <label>
-        Senha
-        <input type="password" name="password" autoComplete="current-password" required />
-      </label>
+      <PasswordField
+        label="Senha"
+        name="password"
+        autoComplete={first ? "new-password" : "current-password"}
+        required
+        minLength={first ? 8 : undefined}
+      />
+      {first ? <PasswordField label="Confirmar senha" name="confirmar" autoComplete="new-password" required minLength={8} /> : null}
       {state.error ? <p className="m" style={{ color: "var(--red)" }}>{state.error}</p> : null}
       <button className="btn" type="submit" disabled={pending} style={{ marginTop: "0.8rem" }}>
-        Entrar
+        {first ? "Criar usuário" : "Entrar"}
       </button>
-      <p className="m" style={{ marginTop: "0.8rem" }}>
-        <Link href="/admin/redefinir-senha">Esqueci minha senha</Link>
-      </p>
+      {first ? null : (
+        <p className="m" style={{ marginTop: "0.8rem" }}>
+          <Link href="/admin/redefinir-senha">Esqueci minha senha</Link>
+        </p>
+      )}
     </form>
   );
 }
