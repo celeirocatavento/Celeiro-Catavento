@@ -11,9 +11,6 @@ export default async function HomePage() {
         fotos={data.fotos}
         whatsapp={data.whatsapp}
         mensagem={data.mensagem}
-        endereco={data.endereco}
-        referencia={data.referencia}
-        mapa={data.mapa}
       />
     </div>
   );

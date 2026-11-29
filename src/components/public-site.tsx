@@ -11,22 +11,16 @@ export function PublicSite({
   fotos,
   whatsapp,
   mensagem = "",
-  endereco = "",
-  referencia = "",
-  mapa = "",
 }: {
   fotos: PublicFoto[];
   whatsapp: string;
   mensagem?: string;
-  endereco?: string;
-  referencia?: string;
-  mapa?: string;
 }) {
   const [note, setNote] = useState("");
   const [slide, setSlide] = useState(0);
   const text = quoteMessage("", mensagem);
-  const directions = mapLink(endereco, mapa);
-  const embed = mapEmbed(endereco, mapa);
+  const directions = mapLink("", "");
+  const embed = mapEmbed("", "");
   const link = isWhatsapp(whatsapp)
     ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(text)}`
     : "";
@@ -127,10 +121,11 @@ export function PublicSite({
           <div className="place">
             <p>Estamos em um local de fácil acesso para oferecer mais comodidade a você.</p>
             <p>
-              {referencia.trim() ||
-                "Consulte o mapa abaixo para encontrar nosso endereço e planejar sua visita. Caso tenha dúvidas sobre como chegar ou precise de mais informações, entre em contato com nossa equipe. Será um prazer recebê-lo!"}
+              Consulte o mapa abaixo para encontrar nosso endereço e planejar sua visita. Caso tenha dúvidas
+              sobre como chegar ou precise de mais informações, entre em contato com nossa equipe. Será um prazer
+              recebê-lo!
             </p>
-            <p className="m">{endereco.trim() || celeiroAddress}</p>
+            <p className="m">{celeiroAddress}</p>
             <div className="maplink">
               <iframe
                 className="mapframe"

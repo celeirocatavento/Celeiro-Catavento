@@ -10,7 +10,10 @@ import {
   CATEGORIAS,
   STATUS,
   TIPOS,
+  celeiroAddress,
   defaultQuote,
+  mapEmbed,
+  mapLink,
   money,
   showDay,
   todayIso,
@@ -109,59 +112,31 @@ export function AdminSite({
       {section === "fotos" ? (
         <Fotos fotos={data.fotos} armed={armed} askDelete={askDelete} onAction={onAction} onUpload={onUpload} />
       ) : null}
-      {section === "local" ? <Localizacao data={data} onAction={onAction} /> : null}
+      {section === "local" ? <Localizacao /> : null}
     </div>
   );
 }
 
-function Localizacao({
-  data,
-  onAction,
-}: {
-  data: AdminData;
-  onAction: (body: Record<string, unknown>) => Promise<{ error?: string; code?: string } | void>;
-}) {
-  const [address, setAddress] = useState(data.endereco);
-  const [note, setNote] = useState(data.referencia);
-  const [map, setMap] = useState(data.mapa);
-  const [message, setMessage] = useState("");
+function Localizacao() {
+  const directions = mapLink("", "");
+  const embed = mapEmbed("", "");
   return (
     <>
       <h2>Localização</h2>
-      <p className="m">O mapa aparece direto na página pública, abaixo do texto de como chegar.</p>
-      <form
-        className="fm one"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void onAction({ action: "set-local", endereco: address, referencia: note, mapa: map }).then((result) => {
-            setMessage(result && "error" in result && result.error ? result.error : "Localização salva.");
-          });
-        }}
-      >
-        <label>
-          Endereço
-          <textarea value={address} onChange={(event) => setAddress(event.target.value)} rows={3} maxLength={240} />
-        </label>
-        <label>
-          Como chegar
-          <textarea value={note} onChange={(event) => setNote(event.target.value)} rows={4} maxLength={500} />
-        </label>
-        <label>
-          Link do mapa
-          <input
-            value={map}
-            onChange={(event) => setMap(event.target.value)}
-            inputMode="url"
-            placeholder="https://maps.google.com/..."
-            maxLength={400}
-          />
-        </label>
-        <p className="m">Se o link ficar vazio, o mapa abre o Celeiro Catavento em Caveta, km 13, Travessão.</p>
-        <button className="btn" type="submit">
-          Salvar
-        </button>
-      </form>
-      {message ? <p className="m">{message}</p> : null}
+      <p className="m">{celeiroAddress}</p>
+      <iframe
+        className="mapframe live"
+        title="Mapa do Celeiro Catavento"
+        src={embed}
+        loading="lazy"
+        referrerPolicy="no-referrer-when-downgrade"
+        allowFullScreen
+      />
+      <p>
+        <a className="lk" href={directions} target="_blank" rel="noopener">
+          Abrir no Google Maps
+        </a>
+      </p>
     </>
   );
 }
