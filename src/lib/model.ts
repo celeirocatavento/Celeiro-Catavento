@@ -5,6 +5,7 @@ export type Evento = {
   nome: string;
   tipo: string;
   d: string;
+  fim?: string;
   n: number;
   val: number;
   pago: number;
@@ -55,10 +56,14 @@ export function showDay(iso: string) {
 }
 
 export function todayIso() {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${now.getFullYear()}-${month}-${day}`;
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Sao_Paulo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const pick = (type: string) => parts.find((part) => part.type === type)?.value || "";
+  return `${pick("year")}-${pick("month")}-${pick("day")}`;
 }
 
 export function clip(value: unknown, max: number) {

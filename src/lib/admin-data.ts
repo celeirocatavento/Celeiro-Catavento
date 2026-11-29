@@ -35,17 +35,21 @@ export async function loadAdminData(): Promise<AdminData | null> {
   const session = await readSession();
   if (!session.user || !session.admin || !session.supabase) return null;
   const db = session.supabase;
-  const [reservas, despesas, fotos, site] = await Promise.all([
-    db.from("reservas").select("id, nome, tipo, dia, convidados, valor, pago, status, publicada").order("dia"),
+  const [reservasResult, despesas, fotos, site] = await Promise.all([
+    db.from("reservas").select("id, nome, tipo, dia, dia_fim, convidados, valor, pago, status, publicada").order("dia"),
     db.from("despesas").select("id, titulo, categoria, dia, valor").order("dia"),
     db.from("fotos").select("id, legenda, chave, ordem").order("ordem"),
     db.from("site").select("whatsapp, mensagem, endereco, referencia, mapa").eq("id", 1).maybeSingle(),
   ]);
+  const reservas = reservasResult.error
+    ? await db.from("reservas").select("id, nome, tipo, dia, convidados, valor, pago, status, publicada").order("dia")
+    : reservasResult;
   const events = (reservas.data || []).map((row) => ({
     id: row.id as string,
     nome: row.nome as string,
     tipo: row.tipo as string,
     d: String(row.dia).slice(0, 10),
+    fim: String((row as { dia_fim?: string }).dia_fim || row.dia).slice(0, 10),
     n: Number(row.convidados) || 0,
     val: Number(row.valor) || 0,
     pago: Number(row.pago) || 0,

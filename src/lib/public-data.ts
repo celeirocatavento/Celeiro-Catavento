@@ -12,7 +12,6 @@ export async function loadPublic() {
   await ensureSchema();
   const fromEnv = normalizeWhatsapp(process.env.NEXT_PUBLIC_WHATSAPP || "");
   const empty = {
-    busy: [] as string[],
     fotos: [] as { id: string; t: string }[],
     whatsapp: isWhatsapp(fromEnv) ? fromEnv : "",
     mensagem: "",
@@ -24,16 +23,12 @@ export async function loadPublic() {
   const service = createServiceClient();
   if (service) await restoreLegacyPhotos(service);
   if (!supabase && !service) return empty;
-  const [days, site] = supabase
-    ? await Promise.all([
-        supabase.from("datas_ocupadas").select("dia"),
-        supabase.from("site_publico").select("whatsapp, mensagem, endereco, referencia, mapa").maybeSingle(),
-      ])
-    : [null, null];
+  const site = supabase
+    ? await supabase.from("site_publico").select("whatsapp, mensagem, endereco, referencia, mapa").maybeSingle()
+    : null;
   const saved = normalizeWhatsapp(typeof site?.data?.whatsapp === "string" ? site.data.whatsapp : "");
   const fotos = await gallery(supabase, service);
   return {
-    busy: (days?.data || []).map((row) => String(row.dia).slice(0, 10)),
     fotos,
     whatsapp: isWhatsapp(fromEnv) ? fromEnv : saved,
     mensagem: typeof site?.data?.mensagem === "string" ? site.data.mensagem : "",

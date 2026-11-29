@@ -1,6 +1,6 @@
 import "server-only";
 
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { Client } from "pg";
@@ -16,12 +16,18 @@ async function run() {
   const raw = process.env.POSTGRES_URL_NON_POOLING || process.env.POSTGRES_URL || "";
   if (!raw) return;
   const connectionString = relaxed(raw);
-  const sql = readFileSync(join(process.cwd(), "supabase/migrations/20261129000000_admin_auth.sql"), "utf8");
+  const dir = join(process.cwd(), "supabase/migrations");
+  const files = readdirSync(dir)
+    .filter((file) => file.endsWith(".sql"))
+    .sort();
   const client = new Client({ connectionString, ssl: { rejectUnauthorized: false } });
   await client.connect();
   try {
-    for (const statement of splitSql(sql)) {
-      await client.query(statement);
+    for (const file of files) {
+      const sql = readFileSync(join(dir, file), "utf8");
+      for (const statement of splitSql(sql)) {
+        await client.query(statement);
+      }
     }
   } finally {
     await client.end();

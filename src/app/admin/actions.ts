@@ -1,9 +1,13 @@
 "use server";
 
+import { randomBytes } from "node:crypto";
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { clearActivity, hasAnyAdmin, readSession, safeNext, touchActivity } from "@/lib/auth";
+import { buildIcs, isIso } from "@/lib/agenda";
+import { mapBlock, mapEvent, readAgenda } from "@/lib/agenda-data";
 import { siteOrigin } from "@/lib/site";
 import {
   CATEGORIAS,
@@ -187,29 +191,71 @@ export async function adminAction(body: Record<string, unknown>) {
     const nome = clip(body.nome, 80);
     const tipo = clip(body.tipo, 40);
     const dia = clip(body.d, 10);
+    const fim = isIso(clip(body.fim, 10)) ? clip(body.fim, 10) : dia;
     const status = clip(body.st, 8);
-    if (nome.length < 2 || !/^\d{4}-\d{2}-\d{2}$/.test(dia)) return { error: "Preencha o nome do cliente e a data." };
+    if (nome.length < 2 || !isIso(dia) || !isIso(fim) || fim < dia) return { error: "Preencha o nome do cliente e a data." };
     if (!types.has(tipo) || !isStatus(status)) return { error: "Tipo ou situação inválidos." };
     if (status !== "canc" && body.force !== true) {
-      const { data: taken } = await db
-        .from("reservas")
-        .select("id")
-        .eq("dia", dia)
-        .neq("status", "canc")
-        .limit(1);
-      if (taken && taken.length) return { error: "Já existe reserva nesta data.", code: "ocupado" };
+      const taken = await rangeTaken(db, dia, fim);
+      if (taken) return { error: "Já existe reserva nesta data.", code: "ocupado" };
     }
-    const { error } = await db.from("reservas").insert({
-      nome,
-      tipo,
-      dia,
-      convidados: Math.min(5000, Math.round(amount(body.n))),
-      valor: amount(body.val),
-      pago: amount(body.pago),
-      status,
-    });
-    if (error) return { error: "Não consegui gravar a reserva." };
-    return done();
+    const { data, error } = await db
+      .from("reservas")
+      .insert({
+        nome,
+        tipo,
+        dia,
+        dia_fim: fim,
+        convidados: Math.min(5000, Math.round(amount(body.n))),
+        valor: amount(body.val),
+        pago: amount(body.pago),
+        status,
+      })
+      .select("id, nome, tipo, dia, dia_fim, convidados, valor, pago, status")
+      .single();
+    if (error || !data) return { error: "Não consegui gravar a reserva." };
+    return { ...done(), event: mapEvent(data) };
+  }
+
+  if (action === "update-event") {
+    const id = clip(body.id, 40);
+    if (!id) return { error: "Reserva não encontrada." };
+    const { data: current } = await db
+      .from("reservas")
+      .select("id, nome, tipo, dia, dia_fim, convidados, valor, pago, status")
+      .eq("id", id)
+      .maybeSingle();
+    if (!current) return { error: "Reserva não encontrada." };
+    const nome = clip(body.nome, 80) || String(current.nome);
+    const tipo = clip(body.tipo, 40) || String(current.tipo);
+    const dia = isIso(clip(body.d, 10)) ? clip(body.d, 10) : String(current.dia).slice(0, 10);
+    const requestedEnd = clip(body.fim, 10);
+    const fim = isIso(requestedEnd) ? requestedEnd : String(current.dia_fim || current.dia).slice(0, 10);
+    const status = isStatus(clip(body.st, 8)) ? clip(body.st, 8) : String(current.status);
+    if (nome.length < 2 || fim < dia) return { error: "Preencha o nome do cliente e a data." };
+    if (!types.has(tipo) || !isStatus(status)) return { error: "Tipo ou situação inválidos." };
+    if (status !== "canc" && body.force !== true) {
+      const taken = await rangeTaken(db, dia, fim, id);
+      if (taken) return { error: "Já existe reserva nesta data.", code: "ocupado" };
+    }
+    const pago = body.pago === undefined ? Number(current.pago) || 0 : amount(body.pago);
+    const { data, error } = await db
+      .from("reservas")
+      .update({
+        nome,
+        tipo,
+        dia,
+        dia_fim: fim,
+        convidados: body.n === undefined ? Number(current.convidados) || 0 : Math.min(5000, Math.round(amount(body.n))),
+        valor: body.val === undefined ? Number(current.valor) || 0 : amount(body.val),
+        pago,
+        status,
+      })
+      .eq("id", id)
+      .select("id, nome, tipo, dia, dia_fim, convidados, valor, pago, status")
+      .single();
+    if (error || !data) return { error: "Não consegui atualizar a reserva." };
+    return { ...done(), event: mapEvent(data) };
   }
 
   if (action === "set-status") {
@@ -317,6 +363,74 @@ export async function adminAction(body: Record<string, unknown>) {
     return done();
   }
 
+  if (action === "add-block") {
+    const inicio = clip(body.inicio, 10);
+    const fim = isIso(clip(body.fim, 10)) ? clip(body.fim, 10) : inicio;
+    const motivo = clip(body.motivo, 120);
+    if (!isIso(inicio) || !isIso(fim) || fim < inicio) return { error: "Informe o período do bloqueio." };
+    if (motivo.length < 2) return { error: "Escreva o motivo do bloqueio." };
+    const { data, error } = await db
+      .from("datas_bloqueadas")
+      .insert({ data_inicio: inicio, data_fim: fim, motivo })
+      .select("id, data_inicio, data_fim, motivo")
+      .single();
+    if (error || !data) return { error: "Não consegui bloquear a data." };
+    return { ...done(), block: mapBlock(data) };
+  }
+
+  if (action === "update-block") {
+    const id = clip(body.id, 40);
+    const inicio = clip(body.inicio, 10);
+    const fim = clip(body.fim, 10);
+    const motivo = clip(body.motivo, 120);
+    if (!id || !isIso(inicio) || !isIso(fim) || fim < inicio) return { error: "Informe o período do bloqueio." };
+    if (motivo.length < 2) return { error: "Escreva o motivo do bloqueio." };
+    const { data, error } = await db
+      .from("datas_bloqueadas")
+      .update({ data_inicio: inicio, data_fim: fim, motivo })
+      .eq("id", id)
+      .select("id, data_inicio, data_fim, motivo")
+      .single();
+    if (error || !data) return { error: "Bloqueio não encontrado." };
+    return { ...done(), block: mapBlock(data) };
+  }
+
+  if (action === "delete-block") {
+    const id = clip(body.id, 40);
+    if (!id) return { error: "Bloqueio não encontrado." };
+    const { error } = await db.from("datas_bloqueadas").delete().eq("id", id);
+    if (error) return { error: "Não consegui remover o bloqueio." };
+    return done();
+  }
+
+  if (action === "load-agenda") {
+    const from = clip(body.from, 10);
+    const to = clip(body.to, 10);
+    if (!isIso(from) || !isIso(to) || from > to) return { error: "Período inválido." };
+    const data = await readAgenda(db, from, to);
+    return { ...data, from, to };
+  }
+
+  if (action === "export-ics") {
+    const { data } = await db
+      .from("reservas")
+      .select("id, nome, tipo, dia, dia_fim, convidados, valor, pago, status")
+      .in("status", ["pre", "conf"])
+      .order("dia");
+    return { ics: buildIcs((data || []).map((row) => mapEvent(row))) };
+  }
+
+  if (action === "agenda-feed") {
+    const { data: site } = await db.from("site").select("agenda_token").eq("id", 1).maybeSingle();
+    let token = typeof site?.agenda_token === "string" ? site.agenda_token : "";
+    if (!token) {
+      token = randomBytes(24).toString("hex");
+      const { error } = await db.from("site").upsert({ id: 1, agenda_token: token });
+      if (error) return { error: "Não consegui criar o link da agenda." };
+    }
+    return { url: `${siteOrigin()}/api/agenda/${token}` };
+  }
+
   if (action === "publish") {
     const { data: rows } = await db.from("reservas").select("id, status");
     for (const row of rows || []) {
@@ -334,4 +448,26 @@ export async function adminAction(body: Record<string, unknown>) {
 
 function isStatus(value: string): value is Status {
   return value === "pre" || value === "conf" || value === "real" || value === "canc";
+}
+
+async function rangeTaken(
+  db: NonNullable<Awaited<ReturnType<typeof gate>>["supabase"]>,
+  start: string,
+  end: string,
+  ignoreId = "",
+) {
+  const { data: reservas } = await db
+    .from("reservas")
+    .select("id, dia, dia_fim, status")
+    .lte("dia", end)
+    .neq("status", "canc");
+  const event = (reservas || []).find((row) => {
+    if (ignoreId && row.id === ignoreId) return false;
+    const dia = String(row.dia).slice(0, 10);
+    const fim = String(row.dia_fim || row.dia).slice(0, 10);
+    return dia <= end && fim >= start;
+  });
+  if (event) return true;
+  const { data: blocks } = await db.from("datas_bloqueadas").select("id, data_inicio, data_fim").lte("data_inicio", end);
+  return (blocks || []).some((row) => String(row.data_fim).slice(0, 10) >= start);
 }

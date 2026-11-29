@@ -6,7 +6,6 @@ import { useRef, useState } from "react";
 import { adminAction } from "@/app/admin/actions";
 import { reportSave } from "@/lib/save-status";
 
-import { Calendar } from "@/components/calendar";
 import {
   CATEGORIAS,
   STATUS,
@@ -91,9 +90,6 @@ export function AdminSite({
   return (
     <div className="adm">
       {section === "painel" ? <Painel data={data} active={active} today={today} onAction={onAction} /> : null}
-      {section === "agenda" ? (
-        <Agenda active={active} today={today} onOpenReservas={(day) => router.push(`/admin/reservas?dia=${day}`)} />
-      ) : null}
       {section === "reservas" ? (
         <Reservas
           events={data.ev}
@@ -229,7 +225,7 @@ function Painel({
 }) {
   const month = today.slice(0, 7);
   const upcoming = active
-    .filter((event) => event.d >= today && event.st !== "real")
+    .filter((event) => (event.fim || event.d) >= today && event.st !== "real")
     .sort((a, b) => (a.d < b.d ? -1 : 1));
   const received = sum(active.filter((event) => event.d.slice(0, 7) === month).map((event) => event.pago));
   const spent = sum(data.dp.filter((item) => item.d.slice(0, 7) === month).map((item) => item.v));
@@ -271,7 +267,7 @@ function Painel({
         {upcoming.slice(0, 5).map((event) => (
           <div className="row" key={event.id}>
             <b>
-              {showDay(event.d)} · {event.nome}
+              {event.fim && event.fim !== event.d ? `${showDay(event.d)} a ${showDay(event.fim)}` : showDay(event.d)} · {event.nome}
             </b>
             <span className={`tag ${STATUS[event.st][1]}`}>{STATUS[event.st][0]}</span>
           </div>
@@ -279,8 +275,7 @@ function Painel({
       </div>
       <h2>Site público</h2>
       <p className="m">
-        O calendário do site público mostra as datas ocupadas da última vez que você publicou.
-        As fotos entram junto.
+        O site público não mostra o calendário. Quem visita pede as datas pelo WhatsApp. Publicar atualiza as fotos.
       </p>
       <p>
         <a className="lk" href="/" target="_blank" rel="noopener">
@@ -302,56 +297,6 @@ function Painel({
         </button>
         <span className="m">{publishNote}</span>
       </p>
-    </>
-  );
-}
-
-function Agenda({
-  active,
-  today,
-  onOpenReservas,
-}: {
-  active: Evento[];
-  today: string;
-  onOpenReservas: (day: string) => void;
-}) {
-  const [month, setMonth] = useState(() => new Date());
-  const [selected, setSelected] = useState("");
-  const dayEvents = active.filter((event) => event.d === selected);
-  return (
-    <>
-      <h2>Verificar disponibilidade</h2>
-      <Calendar
-        month={month}
-        onMonth={setMonth}
-        selected={selected}
-        today={today}
-        allowPast
-        mark={(day) => {
-          const found = active.filter((event) => event.d === day);
-          return { busy: found.length > 0, label: found[0]?.nome || "" };
-        }}
-        onPick={(day) => setSelected(day)}
-      />
-      {selected ? (
-        <div className="list">
-          <b>
-            {showDay(selected)}
-            {dayEvents.length ? " · ocupado" : " · livre"}
-          </b>
-          {dayEvents.map((event) => (
-            <div className="row" key={event.id}>
-              <span>
-                {event.nome} · {event.tipo}
-              </span>
-              <span className={`tag ${STATUS[event.st][1]}`}>{STATUS[event.st][0]}</span>
-            </div>
-          ))}
-          <button className="btn" type="button" onClick={() => onOpenReservas(selected)}>
-            Nova reserva neste dia
-          </button>
-        </div>
-      ) : null}
     </>
   );
 }
@@ -454,7 +399,7 @@ function Reservas({
           <div className="row" key={event.id}>
             <div>
               <b>
-                {showDay(event.d)} · {event.nome}
+                {event.fim && event.fim !== event.d ? `${showDay(event.d)} a ${showDay(event.fim)}` : showDay(event.d)} · {event.nome}
               </b>
               <div className="m">
                 {event.tipo}
