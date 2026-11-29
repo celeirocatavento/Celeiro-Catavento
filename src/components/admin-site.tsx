@@ -323,7 +323,6 @@ function Reservas({
   onAdded: () => void;
 }) {
   const [notice, setNotice] = useState("");
-  const [forceDay, setForceDay] = useState("");
   const [phone, setPhone] = useState(whatsapp);
   const [message, setMessage] = useState(mensagem || defaultQuote);
   const [saved, setSaved] = useState("");
@@ -343,10 +342,13 @@ function Reservas({
             setNotice("Preencha o nome do cliente e a data.");
             return;
           }
-          const taken = active.some((item) => item.d === day) && String(form.get("st")) !== "canc";
-          if (taken && forceDay !== day) {
-            setForceDay(day);
-            setNotice(`Já existe reserva em ${showDay(day)}. Clique em Adicionar reserva de novo para confirmar.`);
+          const status = String(form.get("st") || "");
+          const hit = active.find((item) => {
+            const end = item.fim && item.fim >= item.d ? item.fim : item.d;
+            return item.d <= day && end >= day;
+          });
+          if (hit && status !== "canc") {
+            setNotice(`Já tem um evento nesse dia e horário: ${hit.nome}.`);
             return;
           }
           const formElement = event.currentTarget;
@@ -358,14 +360,12 @@ function Reservas({
             n: form.get("n"),
             val: form.get("val"),
             pago: form.get("pago"),
-            st: form.get("st"),
-            force: forceDay === day,
+            st: status,
           }).then((result) => {
             if (result?.error) {
               setNotice(result.error);
               return;
             }
-            setForceDay("");
             setNotice("");
             onAdded();
             formElement.reset();
@@ -386,12 +386,12 @@ function Reservas({
         <button className="btn" type="submit">
           Adicionar reserva
         </button>
-        {notice ? (
-          <p className="m" style={{ gridColumn: "1 / -1", color: "var(--red)", margin: 0 }}>
-            {notice}
-          </p>
-        ) : null}
       </form>
+      {notice ? (
+        <p className="m" style={{ color: "var(--red)" }} role="status">
+          {notice}
+        </p>
+      ) : null}
       <h2>Todas as reservas</h2>
       <div className="list">
         {sorted.length === 0 ? <span className="m">Nenhuma reserva ainda.</span> : null}
@@ -412,7 +412,19 @@ function Reservas({
                 aria-label="Situação"
                 style={{ width: "auto" }}
                 value={event.st}
-                onChange={(change) => void onAction({ action: "set-status", id: event.id, st: change.target.value })}
+                onChange={(change) => {
+                  const status = change.target.value;
+                  const end = event.fim && event.fim >= event.d ? event.fim : event.d;
+                  const hit = active.find((item) => item.id !== event.id && item.d <= end && (item.fim && item.fim >= item.d ? item.fim : item.d) >= event.d);
+                  if (hit && status !== "canc") {
+                    setNotice(`Já tem um evento nesse dia e horário: ${hit.nome}.`);
+                    return;
+                  }
+                  setNotice("");
+                  void onAction({ action: "set-status", id: event.id, st: status }).then((result) => {
+                    if (result?.error) setNotice(result.error);
+                  });
+                }}
               >
                 {(Object.keys(STATUS) as Status[]).map((key) => (
                   <option key={key} value={key}>

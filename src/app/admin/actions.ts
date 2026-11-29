@@ -195,9 +195,9 @@ export async function adminAction(body: Record<string, unknown>) {
     const status = clip(body.st, 8);
     if (nome.length < 2 || !isIso(dia) || !isIso(fim) || fim < dia) return { error: "Preencha o nome do cliente e a data." };
     if (!types.has(tipo) || !isStatus(status)) return { error: "Tipo ou situação inválidos." };
-    if (status !== "canc" && body.force !== true) {
+    if (status !== "canc") {
       const taken = await rangeTaken(db, dia, fim);
-      if (taken) return { error: "Já existe reserva nesta data.", code: "ocupado" };
+      if (taken) return { error: occupiedMessage(taken), code: "ocupado" };
     }
     const { data, error } = await db
       .from("reservas")
@@ -234,9 +234,9 @@ export async function adminAction(body: Record<string, unknown>) {
     const status = isStatus(clip(body.st, 8)) ? clip(body.st, 8) : String(current.status);
     if (nome.length < 2 || fim < dia) return { error: "Preencha o nome do cliente e a data." };
     if (!types.has(tipo) || !isStatus(status)) return { error: "Tipo ou situação inválidos." };
-    if (status !== "canc" && body.force !== true) {
+    if (status !== "canc") {
       const taken = await rangeTaken(db, dia, fim, id);
-      if (taken) return { error: "Já existe reserva nesta data.", code: "ocupado" };
+      if (taken) return { error: occupiedMessage(taken), code: "ocupado" };
     }
     const pago = body.pago === undefined ? Number(current.pago) || 0 : amount(body.pago);
     const { data, error } = await db
@@ -262,6 +262,15 @@ export async function adminAction(body: Record<string, unknown>) {
     const id = clip(body.id, 40);
     const status = clip(body.st, 8);
     if (!id || !isStatus(status)) return { error: "Não deu para atualizar a reserva." };
+    if (status !== "canc") {
+      const { data: current } = await db.from("reservas").select("dia, dia_fim").eq("id", id).maybeSingle();
+      if (current) {
+        const dia = String(current.dia).slice(0, 10);
+        const fim = String(current.dia_fim || current.dia).slice(0, 10);
+        const taken = await rangeTaken(db, dia, fim, id);
+        if (taken) return { error: occupiedMessage(taken), code: "ocupado" };
+      }
+    }
     const { data, error } = await db.from("reservas").update({ status }).eq("id", id).select("id");
     if (error || !data?.length) return { error: "Reserva não encontrada." };
     return done();
@@ -458,7 +467,7 @@ async function rangeTaken(
 ) {
   const { data: reservas } = await db
     .from("reservas")
-    .select("id, dia, dia_fim, status")
+    .select("id, nome, dia, dia_fim, status")
     .lte("dia", end)
     .neq("status", "canc");
   const event = (reservas || []).find((row) => {
@@ -467,7 +476,12 @@ async function rangeTaken(
     const fim = String(row.dia_fim || row.dia).slice(0, 10);
     return dia <= end && fim >= start;
   });
-  if (event) return true;
-  const { data: blocks } = await db.from("datas_bloqueadas").select("id, data_inicio, data_fim").lte("data_inicio", end);
-  return (blocks || []).some((row) => String(row.data_fim).slice(0, 10) >= start);
+  if (event) return String(event.nome || "outra reserva");
+  const { data: blocks } = await db.from("datas_bloqueadas").select("id, motivo, data_inicio, data_fim").lte("data_inicio", end);
+  const block = (blocks || []).find((row) => String(row.data_fim).slice(0, 10) >= start);
+  return block ? String(block.motivo || "bloqueio") : "";
+}
+
+function occupiedMessage(name: string) {
+  return `Já tem um evento nesse dia e horário: ${name}.`;
 }

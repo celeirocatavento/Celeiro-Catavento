@@ -560,35 +560,7 @@ export function AgendaCalendar({
   return (
     <div className={`ag${selected ? " is-open" : ""}`}>
       <h2>Agenda</h2>
-      <div className="ag-screen ag-check">
-        <label>
-          Verificar data
-          <input type="date" value={probe} onChange={(event) => setProbe(event.target.value)} />
-        </label>
-        <label>
-          até
-          <input type="date" value={probeEnd} onChange={(event) => setProbeEnd(event.target.value)} />
-        </label>
-        {probe ? (
-          <p className={probeName ? "ag-err" : "ag-ok"} role="status">
-            {probeName ? `Ocupada por ${probeName}` : "Livre"}
-          </p>
-        ) : (
-          <p className="m">Veja se o dia ou o intervalo está livre.</p>
-        )}
-        <button
-          className="btn"
-          type="button"
-          disabled={!probe}
-          onClick={() => {
-            if (!probe) return;
-            openDraft(probe);
-            setDraft((current) => (current ? { ...current, d: probe, fim: probeFinish } : current));
-          }}
-        >
-          Criar reserva
-        </button>
-      </div>
+      <p className="m ag-screen">Para marcar um evento, use a aba Reservas.</p>
       <div className="ag-screen ag-toolbar">
         <div className="ag-seg" role="group" aria-label="Visualização">
           {(
@@ -702,10 +674,10 @@ export function AgendaCalendar({
             today={today}
             focusDay={focusDay}
             marks={marks}
-            fine={fine}
+            fine={false}
             loading={loading}
-            onOpen={openDay}
-            onMove={(id, day) => void moveEvent(id, day)}
+            onOpen={() => undefined}
+            onMove={() => undefined}
             onKey={onGridKey}
             onFocus={() => {
               gridFocus.current = true;
@@ -718,7 +690,7 @@ export function AgendaCalendar({
             events={activeEvents}
             blocks={blocks}
             today={today}
-            onOpen={openDay}
+            onOpen={() => undefined}
           />
         ) : null}
         {view === "lista" ? (
@@ -727,10 +699,7 @@ export function AgendaCalendar({
             today={today}
             events={activeEvents}
             blocks={blocks}
-            onOpen={(day) => {
-              openDay(day);
-              go("mes", day);
-            }}
+            onOpen={(day) => go("mes", day)}
           />
         ) : null}
       </div>
@@ -755,228 +724,6 @@ export function AgendaCalendar({
             onKey={() => undefined}
             onFocus={() => undefined}
           />
-        </div>
-      ) : null}
-      {selected ? (
-        <>
-          {desktop ? null : (
-            <button className="ag-backdrop ag-screen" type="button" aria-label="Fechar o dia" onClick={() => setSelected("")} />
-          )}
-          <aside className="ag-sheet ag-screen" role="dialog" aria-label={longDay(selected)}>
-            <button className="ag-handle" type="button" aria-label="Arrastar para fechar" onPointerDown={closeSheet(setSelected)} />
-            <div className="ag-sheet-head">
-              <b>{longDay(selected)}</b>
-              <span className={`tag ${selectedBusy ? "bad" : "ok"}`}>{selectedBusy ? "Ocupado" : "Livre"}</span>
-              <button className="btn s" type="button" onClick={() => setSelected("")}>
-                Fechar
-              </button>
-            </div>
-            {marks.get(selected) ? <p className="m">Feriado: {marks.get(selected)}</p> : null}
-            {selectedEvents.length === 0 && selectedBlocks.length === 0 ? <p className="m">Nenhum evento neste dia.</p> : null}
-            {selectedEvents.map((event) => (
-              <article className="card ag-card" key={event.id}>
-                <b>{event.nome}</b>
-                <p className="m">
-                  {event.tipo}
-                  {event.fim && event.fim !== event.d ? ` · ${showDay(event.d)} a ${showDay(event.fim)}` : ""}
-                  {event.n ? ` · ${event.n} convidados` : ""}
-                </p>
-                <p className="m">
-                  {money(event.val)} · pago {money(event.pago)} · falta {money(Math.max(0, event.val - event.pago))}
-                </p>
-                <div className="ag-actions">
-                  <button className="btn s" type="button" onClick={() => openDraft(event.d, event)}>
-                    Editar
-                  </button>
-                  <label>
-                    Situação
-                    <select aria-label={`Situação de ${event.nome}`} value={event.st} onChange={(change) => void setStatus(event, change.target.value as Status)}>
-                      {(Object.keys(STATUS) as Status[]).map((key) => (
-                        <option key={key} value={key}>
-                          {STATUS[key][0]}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  {payId === event.id ? (
-                    <form
-                      className="pay"
-                      onSubmit={(submit) => {
-                        submit.preventDefault();
-                        const data = new FormData(submit.currentTarget);
-                        void pay(event, String(data.get("amount") || ""));
-                      }}
-                    >
-                      <input name="amount" inputMode="decimal" aria-label="Valor recebido" placeholder="R$" />
-                      <button className="btn s" type="submit">
-                        Registrar
-                      </button>
-                    </form>
-                  ) : (
-                    <button className="btn s" type="button" onClick={() => setPayId(event.id)}>
-                      Registrar pagamento
-                    </button>
-                  )}
-                  <button className="btn s" type="button" onClick={() => void removeEvent(event)}>
-                    {armed === event.id ? "Confirmar exclusão?" : "Excluir"}
-                  </button>
-                </div>
-              </article>
-            ))}
-            {selectedBlocks.map((block) => (
-              <article className="card ag-card" key={block.id}>
-                <b>{block.motivo || "Bloqueio"}</b>
-                <p className="m">
-                  {showDay(block.inicio)}
-                  {block.fim !== block.inicio ? ` a ${showDay(block.fim)}` : ""} · Bloqueio
-                </p>
-                <div className="ag-actions">
-                  <button className="btn s" type="button" onClick={() => { setFormError(""); setBlockDraft(block); }}>
-                    Editar
-                  </button>
-                  <button className="btn s" type="button" onClick={() => void removeBlock(block)}>
-                    {armed === block.id ? "Confirmar exclusão?" : "Excluir"}
-                  </button>
-                </div>
-              </article>
-            ))}
-            {blockDraft && selected ? (
-              <form
-                className="fm one card"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  void saveBlock();
-                }}
-              >
-                <label>
-                  Motivo
-                  <input value={blockDraft.motivo} onChange={(event) => setBlockDraft({ ...blockDraft, motivo: event.target.value })} maxLength={120} />
-                </label>
-                <label>
-                  De
-                  <input type="date" value={blockDraft.inicio} onChange={(event) => setBlockDraft({ ...blockDraft, inicio: event.target.value })} />
-                </label>
-                <label>
-                  Até
-                  <input type="date" value={blockDraft.fim} onChange={(event) => setBlockDraft({ ...blockDraft, fim: event.target.value })} />
-                </label>
-                {formError ? <p className="ag-err">{formError}</p> : null}
-                <button className="btn" type="submit">
-                  Salvar bloqueio
-                </button>
-              </form>
-            ) : null}
-            <div className="ag-actions">
-              <button className="btn" type="button" onClick={() => openDraft(selected)}>
-                Nova reserva neste dia
-              </button>
-              <button
-                className="btn s"
-                type="button"
-                onClick={() => {
-                  setFormError("");
-                  setBlockDraft({ id: "", inicio: selected, fim: selected, motivo: "" });
-                }}
-              >
-                Bloquear data
-              </button>
-            </div>
-            {selectedBusy ? <p className="ag-err">Já existe reserva nesta data.</p> : null}
-          </aside>
-        </>
-      ) : null}
-      {draft ? (
-        <div className="ag-dialog ag-screen" role="dialog" aria-modal="true" aria-label={draft.id ? "Editar reserva" : "Nova reserva"}>
-          <button className="ag-backdrop" type="button" aria-label="Fechar formulário" onClick={() => setDraft(null)} />
-          <form
-            className="card ag-form"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void saveDraft();
-            }}
-          >
-            <h2>{draft.id ? "Editar reserva" : "Nova reserva"}</h2>
-            <label>
-              Cliente
-              <input
-                value={draft.nome}
-                list="ag-clientes"
-                onChange={(event) => {
-                  setConfirmForce(false);
-                  setDraft({ ...draft, nome: event.target.value });
-                }}
-                required
-              />
-              <datalist id="ag-clientes">
-                {names.map((name) => (
-                  <option key={name} value={name} />
-                ))}
-              </datalist>
-            </label>
-            <label>
-              Tipo
-              <select value={draft.tipo} onChange={(event) => setDraft({ ...draft, tipo: event.target.value })}>
-                {TIPOS.map((tipo) => (
-                  <option key={tipo}>{tipo}</option>
-                ))}
-              </select>
-            </label>
-            <label>
-              De
-              <input
-                type="date"
-                value={draft.d}
-                onChange={(event) => {
-                  setConfirmForce(false);
-                  setDraft({ ...draft, d: event.target.value, fim: draft.fim < event.target.value ? event.target.value : draft.fim });
-                }}
-                required
-              />
-            </label>
-            <label>
-              Até
-              <input
-                type="date"
-                value={draft.fim}
-                onChange={(event) => {
-                  setConfirmForce(false);
-                  setDraft({ ...draft, fim: event.target.value });
-                }}
-                required
-              />
-            </label>
-            <label>
-              Convidados
-              <input inputMode="numeric" value={draft.n} onChange={(event) => setDraft({ ...draft, n: event.target.value })} />
-            </label>
-            <label>
-              Valor (R$)
-              <input inputMode="decimal" value={draft.val} onChange={(event) => setDraft({ ...draft, val: event.target.value })} />
-            </label>
-            <label>
-              Sinal pago (R$)
-              <input inputMode="decimal" value={draft.pago} onChange={(event) => setDraft({ ...draft, pago: event.target.value })} />
-            </label>
-            <label>
-              Situação
-              <select value={draft.st} onChange={(event) => setDraft({ ...draft, st: event.target.value as Status })}>
-                {(Object.keys(STATUS) as Status[]).map((key) => (
-                  <option key={key} value={key}>
-                    {STATUS[key][0]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {formError ? <p className="ag-err">{formError}</p> : null}
-            <div className="ag-actions">
-              <button className="btn" type="submit">
-                {confirmForce ? "Confirmar mesmo assim" : "Salvar"}
-              </button>
-              <button className="btn s" type="button" onClick={() => setDraft(null)}>
-                Cancelar
-              </button>
-            </div>
-          </form>
         </div>
       ) : null}
     </div>
