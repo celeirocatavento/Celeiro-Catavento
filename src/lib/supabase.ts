@@ -45,13 +45,16 @@ export async function readFotoBytes(id: string) {
   return Buffer.from(await data.arrayBuffer());
 }
 
-export async function writeFotoBytes(id: string, bytes: Buffer) {
+export async function writeFotoBytes(id: string, bytes: Buffer, type = "image/jpeg") {
   const db = must(database());
-  const { error } = await db.storage.from(bucket).upload(`${id}.jpg`, new Uint8Array(bytes), {
-    contentType: "image/jpeg",
-    upsert: true,
-  });
-  if (error) throw new Error("Não consegui guardar a foto. Rode o SQL do Supabase antes de enviar fotos.");
+  const body = new Blob([new Uint8Array(bytes)], { type });
+  const path = `${id}.jpg`;
+  let { error } = await db.storage.from(bucket).upload(path, body, { contentType: type, upsert: true });
+  if (error && /bucket not found/i.test(error.message)) {
+    await db.storage.createBucket(bucket, { public: false });
+    ({ error } = await db.storage.from(bucket).upload(path, body, { contentType: type, upsert: true }));
+  }
+  if (error) throw new Error(error.message || "Não consegui guardar a foto.");
 }
 
 export async function deleteFotoBytes(id: string) {

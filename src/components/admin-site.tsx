@@ -504,7 +504,7 @@ function Fotos({
 
   async function send(files: File[]) {
     const images = files.filter(
-      (file) => file.type.startsWith("image/") || /\.(jpe?g|png|webp|gif|avif)$/i.test(file.name),
+      (file) => file.type.startsWith("image/") || /\.(jpe?g|png|webp|gif|avif|heic|heif)$/i.test(file.name),
     );
     if (!images.length) {
       setNote(`Nenhuma foto encontrada nessa pasta (${files.length} arquivos lidos).`);
@@ -515,18 +515,17 @@ function Fotos({
     const failed: string[] = [];
     for (const file of images) {
       setNote(`Enviando ${added + duplicate + failed.length + 1} de ${images.length}…`);
-      const shrunk = await shrink(file);
-      if (!shrunk) {
-        failed.push(`${file.name} (formato não suportado)`);
-        continue;
+      try {
+        const shrunk = await shrink(file);
+        const payload = shrunk ? new File([shrunk], file.name, { type: "image/jpeg" }) : file;
+        const result = await onUpload(payload, `${file.name}|${file.size}`);
+        if (result?.duplicate) duplicate += 1;
+        else if (result?.error) failed.push(`${file.name} (${result.error})`);
+        else added += 1;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "falha ao enviar";
+        failed.push(`${file.name} (${message})`);
       }
-      const result = await onUpload(
-        new File([shrunk], file.name, { type: "image/jpeg" }),
-        `${file.name}|${file.size}`,
-      );
-      if (result?.duplicate) duplicate += 1;
-      else if (result?.error) failed.push(`${file.name} (${result.error})`);
-      else added += 1;
     }
     const ignored = files.length - images.length;
     setNote(

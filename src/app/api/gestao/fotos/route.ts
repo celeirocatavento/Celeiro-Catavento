@@ -15,10 +15,11 @@ export async function POST(request: NextRequest) {
     return json({ error: "Sem permissão para enviar fotos." }, 401);
   }
   const form = await request.formData().catch(() => null);
-  const file = form?.get("file");
+  const file = form?.get("file") ?? null;
   const key = clip(form?.get("key"), 180);
-  if (!(file instanceof File)) return json({ error: "Arquivo inválido." }, 400);
-  if (!file.type.startsWith("image/") && !/\.(jpe?g|png|webp|gif)$/i.test(file.name)) {
+  if (!isUpload(file)) return json({ error: "Arquivo inválido." }, 400);
+  const name = "name" in file && typeof file.name === "string" ? file.name : "foto.jpg";
+  if (!file.type.startsWith("image/") && !/\.(jpe?g|png|webp|gif|avif|heic|heif)$/i.test(name)) {
     return json({ error: "Tipo de arquivo não aceito." }, 400);
   }
   if (file.size > 8_000_000) return json({ error: "Arquivo grande demais." }, 400);
@@ -29,14 +30,24 @@ export async function POST(request: NextRequest) {
   }
 
   const id = randomUUID();
-  const bytes = Buffer.from(await file.arrayBuffer());
-  if (usesSupabase()) await writeFotoBytes(id, bytes);
-  else {
-    await mkdir(fotoDir, { recursive: true });
-    await writeFile(fotoPath(id), bytes);
+  try {
+    const bytes = Buffer.from(await file.arrayBuffer());
+    const type = file.type.startsWith("image/") ? file.type : "image/jpeg";
+    if (usesSupabase()) await writeFotoBytes(id, bytes, type);
+    else {
+      await mkdir(fotoDir, { recursive: true });
+      await writeFile(fotoPath(id), bytes);
+    }
+    await updateStore((current) => {
+      current.fotos.push({ id, t: "", k: key || name });
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Não consegui guardar a foto.";
+    return json({ error: message.replace(/eyJ[\w.-]+/g, "").slice(0, 180) }, 500);
   }
-  await updateStore((current) => {
-    current.fotos.push({ id, t: "", k: key || file.name });
-  });
   return json(adminView(await readStore()));
+}
+
+function isUpload(value: FormDataEntryValue | null): value is File {
+  return !!value && typeof value !== "string" && typeof value.arrayBuffer === "function" && typeof value.size === "number";
 }
