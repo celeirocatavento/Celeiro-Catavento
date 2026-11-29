@@ -1,12 +1,24 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
 
 import { updateAccount } from "@/app/admin/actions";
 import { PasswordField } from "@/components/password-field";
+import { reportSave } from "@/lib/save-status";
 
 export function AccountForm({ usuario }: { usuario: string }) {
   const [state, action, pending] = useActionState(updateAccount, { error: "" });
+  const wasPending = useRef(false);
+  useEffect(() => {
+    if (pending) {
+      wasPending.current = true;
+      reportSave("start");
+      return;
+    }
+    if (!wasPending.current) return;
+    wasPending.current = false;
+    reportSave(state.error ? "error" : "ok");
+  }, [pending, state.error, state.ok]);
   return (
     <form action={action} className="fm one card">
       <label>

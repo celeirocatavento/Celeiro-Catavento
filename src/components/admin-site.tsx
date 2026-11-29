@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
 import { adminAction } from "@/app/admin/actions";
+import { reportSave } from "@/lib/save-status";
 
 import { Calendar } from "@/components/calendar";
 import {
@@ -46,15 +47,34 @@ export function AdminSite({
   const today = todayIso();
   const active = data.ev.filter((event) => event.st !== "canc");
   const onAction = async (body: Record<string, unknown>) => {
-    const result = await adminAction(body);
-    router.refresh();
-    return result;
-  };
-  const onUpload = (file: File, key: string, onProgress?: (loaded: number, total: number) => void) =>
-    uploadPhoto(file, key, onProgress).then((result) => {
-      if (!result?.error) router.refresh();
+    reportSave("start");
+    try {
+      const result = await adminAction(body);
+      const failed = Boolean(result && "error" in result && result.error);
+      reportSave(failed ? "error" : "ok");
+      router.refresh();
       return result;
-    });
+    } catch (error) {
+      reportSave("error");
+      throw error;
+    }
+  };
+  const onUpload = (file: File, key: string, onProgress?: (loaded: number, total: number) => void) => {
+    reportSave("start");
+    return uploadPhoto(file, key, onProgress)
+      .then((result) => {
+        if (result?.error) reportSave("error");
+        else {
+          reportSave("ok");
+          router.refresh();
+        }
+        return result;
+      })
+      .catch((error: unknown) => {
+        reportSave("error");
+        throw error;
+      });
+  };
 
   function askDelete(id: string, run: () => void) {
     if (armed === id) {
