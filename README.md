@@ -21,7 +21,7 @@ No SQL Editor do Supabase, rode `supabase/migrations/20261129000000_admin_auth.s
 
 Desligue o cadastro público: Authentication → Sign In / Providers → Email → desmarque **Allow new users to sign up**.
 
-Na primeira visita a `/admin/login`, o app pede para criar o usuário e a senha. Não é preciso abrir o Supabase para isso. Depois de entrar, a aba **Conta** é onde o usuário e a senha são trocados. A senha atual confirma a troca. Quem entra e não está em `admins` não lê nem grava reservas, despesas ou fotos.
+Na primeira visita a `/admin/login`, o app pede para criar o usuário e a senha. Não é preciso abrir o Supabase para isso. Depois de entrar, a aba **Conta** é onde o usuário e a senha são trocados. A senha atual confirma a troca. A sessão vale só no dia em que a pessoa entrou, no horário de Brasília. No dia seguinte o app pede o login de novo. Quem entra e não está em `admins` não lê nem grava reservas, despesas ou fotos.
 
 O limite de tentativas de login é o do Supabase Auth.
 

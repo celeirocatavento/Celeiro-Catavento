@@ -2,13 +2,14 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { safeNext } from "@/lib/safe-next";
+import { signedInToday } from "@/lib/session-day";
 import { publicSupabaseEnv } from "@/lib/supabase/env";
 
 export async function middleware(request: NextRequest) {
   const requestHeaders = new Headers(request.headers);
   let response = NextResponse.next({ request: { headers: requestHeaders } });
   const env = publicSupabaseEnv();
-  let user: { id: string } | null = null;
+  let user: { id: string; last_sign_in_at?: string | null } | null = null;
 
   if (env) {
     const supabase = createServerClient(env.url, env.anon, {
@@ -25,6 +26,10 @@ export async function middleware(request: NextRequest) {
     });
     const { data } = await supabase.auth.getUser();
     user = data.user;
+    if (user && !signedInToday(user.last_sign_in_at)) {
+      await supabase.auth.signOut();
+      user = null;
+    }
   }
 
   const url = request.nextUrl.clone();
