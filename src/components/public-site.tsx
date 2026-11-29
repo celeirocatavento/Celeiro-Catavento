@@ -11,12 +11,10 @@ export function PublicSite({
   busy,
   fotos,
   whatsapp,
-  onAdmin,
 }: {
   busy: string[];
   fotos: PublicFoto[];
   whatsapp: string;
-  onAdmin: () => void;
 }) {
   const [month, setMonth] = useState(() => new Date());
   const [chosen, setChosen] = useState("");
@@ -69,16 +67,13 @@ export function PublicSite({
   function ask(event: React.MouseEvent) {
     if (link) return;
     event.preventDefault();
-    setNote("O WhatsApp do Celeiro ainda não foi informado na gestão.");
+    setNote("O WhatsApp do Celeiro ainda não foi informado.");
   }
 
   return (
     <>
       <div className="top">
         <b>Celeiro Catavento</b>
-        <button type="button" className="lk" onClick={onAdmin}>
-          Área do administrador
-        </button>
       </div>
       <section className={fotos.length ? "hero hb" : "hero"}>
         {fotos.length ? (

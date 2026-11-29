@@ -8,7 +8,6 @@ import { mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import type { Despesa, Evento, Foto, Status } from "@/lib/model";
-import { deleteFotoBytes, loadDocument, saveDocument, usesSupabase } from "@/lib/supabase";
 
 export type Store = {
   pinHash: string | null;
@@ -77,20 +76,13 @@ function usable(value: Store | null): Store {
 }
 
 export async function readStore() {
-  if (!usesSupabase()) return read();
-  return usable(await loadDocument<Store | null>(null));
+  return read();
 }
 
 export async function updateStore<T>(change: (store: Store) => T) {
-  if (!usesSupabase()) {
-    const store = read();
-    const result = change(store);
-    write(store);
-    return result;
-  }
-  const store = usable(await loadDocument<Store | null>(null));
+  const store = read();
   const result = change(store);
-  await saveDocument(store);
+  write(store);
   return result;
 }
 
@@ -163,7 +155,6 @@ export function fotoPath(id: string) {
 }
 
 export async function removeFotoFile(id: string) {
-  if (await deleteFotoBytes(id)) return;
   try {
     unlinkSync(fotoPath(id));
   } catch {

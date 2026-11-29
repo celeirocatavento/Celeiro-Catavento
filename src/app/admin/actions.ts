@@ -1,0 +1,226 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+
+import { readSession, safeNext } from "@/lib/auth";
+import { siteOrigin } from "@/lib/site";
+import {
+  CATEGORIAS,
+  TIPOS,
+  amount,
+  clip,
+  isWhatsapp,
+  normalizeWhatsapp,
+  type Status,
+} from "@/lib/model";
+import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
+
+const types = new Set<string>(TIPOS);
+const categories = new Set<string>(CATEGORIAS);
+
+function done() {
+  revalidatePath("/admin", "layout");
+  revalidatePath("/");
+  return {};
+}
+
+async function gate() {
+  const session = await readSession();
+  if (!session.user || !session.admin || !session.supabase) {
+    return { error: "Sem permissão para alterar isso." as const, supabase: null };
+  }
+  return { error: undefined, supabase: session.supabase };
+}
+
+export async function signIn(_prev: { error: string }, formData: FormData) {
+  const supabase = await createClient();
+  if (!supabase) return { error: "A gestão ainda não está ligada ao Supabase." };
+  const email = String(formData.get("email") || "");
+  const password = String(formData.get("password") || "");
+  const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+  if (error) {
+    if (error.status === 429) return { error: "Muitas tentativas. Tente de novo em instantes." };
+    return { error: "E-mail ou senha incorretos" };
+  }
+  redirect(safeNext(String(formData.get("next") || "")));
+}
+
+export async function signOut() {
+  const supabase = await createClient();
+  if (supabase) await supabase.auth.signOut();
+  redirect("/admin/login");
+}
+
+export async function sendReset(email: string) {
+  const supabase = await createClient();
+  if (!supabase) return { error: "A gestão ainda não está ligada ao Supabase." };
+  const redirectTo = `${siteOrigin()}/admin/auth/callback`;
+  const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo });
+  if (error) {
+    if (error.status === 429) return { error: "Muitas tentativas. Tente de novo em instantes." };
+    return { error: "Não foi possível enviar o e-mail agora." };
+  }
+  return { ok: true };
+}
+
+export async function updatePassword(_prev: { error: string }, formData: FormData) {
+  const password = String(formData.get("password") || "");
+  if (password.length < 8) return { error: "A senha precisa ter pelo menos 8 caracteres." };
+  const supabase = await createClient();
+  if (!supabase) return { error: "A gestão ainda não está ligada ao Supabase." };
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) return { error: "O link expirou. Peça outro e-mail." };
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) return { error: "Não foi possível salvar a senha." };
+  redirect("/admin");
+}
+
+export async function adminAction(body: Record<string, unknown>) {
+  const access = await gate();
+  if (!access.supabase) return { error: access.error };
+  const db = access.supabase;
+  const action = body.action;
+
+  if (action === "add-event") {
+    const nome = clip(body.nome, 80);
+    const tipo = clip(body.tipo, 40);
+    const dia = clip(body.d, 10);
+    const status = clip(body.st, 8);
+    if (nome.length < 2 || !/^\d{4}-\d{2}-\d{2}$/.test(dia)) return { error: "Preencha o nome do cliente e a data." };
+    if (!types.has(tipo) || !isStatus(status)) return { error: "Tipo ou situação inválidos." };
+    if (status !== "canc" && body.force !== true) {
+      const { data: taken } = await db
+        .from("reservas")
+        .select("id")
+        .eq("dia", dia)
+        .neq("status", "canc")
+        .limit(1);
+      if (taken && taken.length) return { error: "Já existe reserva nesta data.", code: "ocupado" };
+    }
+    const { error } = await db.from("reservas").insert({
+      nome,
+      tipo,
+      dia,
+      convidados: Math.min(5000, Math.round(amount(body.n))),
+      valor: amount(body.val),
+      pago: amount(body.pago),
+      status,
+    });
+    if (error) return { error: "Não consegui gravar a reserva." };
+    return done();
+  }
+
+  if (action === "set-status") {
+    const id = clip(body.id, 40);
+    const status = clip(body.st, 8);
+    if (!id || !isStatus(status)) return { error: "Não deu para atualizar a reserva." };
+    const { data, error } = await db.from("reservas").update({ status }).eq("id", id).select("id");
+    if (error || !data?.length) return { error: "Reserva não encontrada." };
+    return done();
+  }
+
+  if (action === "add-payment") {
+    const id = clip(body.id, 40);
+    const value = amount(body.amount);
+    if (!id || value <= 0) return { error: "Informe um valor recebido." };
+    const { data: row } = await db.from("reservas").select("pago").eq("id", id).maybeSingle();
+    if (!row) return { error: "Reserva não encontrada." };
+    const pago = Math.round((Number(row.pago) + value) * 100) / 100;
+    const { error } = await db.from("reservas").update({ pago }).eq("id", id);
+    if (error) return { error: "Não consegui registrar o pagamento." };
+    return done();
+  }
+
+  if (action === "delete-event") {
+    const id = clip(body.id, 40);
+    if (!id) return { error: "Item não encontrado." };
+    const { error } = await db.from("reservas").delete().eq("id", id);
+    if (error) return { error: "Não consegui excluir a reserva." };
+    return done();
+  }
+
+  if (action === "add-expense") {
+    const titulo = clip(body.t, 80);
+    const categoria = clip(body.c, 40);
+    const dia = clip(body.d, 10);
+    const valor = amount(body.v);
+    if (titulo.length < 2 || !/^\d{4}-\d{2}-\d{2}$/.test(dia) || valor <= 0) {
+      return { error: "Preencha a descrição, a data e o valor." };
+    }
+    if (!categories.has(categoria)) return { error: "Categoria inválida." };
+    const { error } = await db.from("despesas").insert({ titulo, categoria, dia, valor });
+    if (error) return { error: "Não consegui gravar a despesa." };
+    return done();
+  }
+
+  if (action === "delete-expense") {
+    const id = clip(body.id, 40);
+    if (!id) return { error: "Item não encontrado." };
+    const { error } = await db.from("despesas").delete().eq("id", id);
+    if (error) return { error: "Não consegui excluir a despesa." };
+    return done();
+  }
+
+  if (action === "caption") {
+    const id = clip(body.id, 40);
+    const legenda = clip(body.t, 120);
+    if (!id) return { error: "Foto não encontrada." };
+    const { error } = await db.from("fotos").update({ legenda }).eq("id", id);
+    if (error) return { error: "Não consegui salvar a legenda." };
+    return done();
+  }
+
+  if (action === "move-photo") {
+    const id = clip(body.id, 40);
+    const dir = body.dir === 1 || body.dir === -1 ? body.dir : 0;
+    if (!id || !dir) return { error: "Não deu para mover a foto." };
+    const { data: rows } = await db.from("fotos").select("id, ordem").order("ordem");
+    const list = rows || [];
+    const index = list.findIndex((item) => item.id === id);
+    const next = index + dir;
+    if (index < 0 || next < 0 || next >= list.length) return { error: "Não deu para mover a foto." };
+    const current = list[index];
+    const other = list[next];
+    await db.from("fotos").update({ ordem: other.ordem }).eq("id", current.id);
+    await db.from("fotos").update({ ordem: current.ordem }).eq("id", other.id);
+    return done();
+  }
+
+  if (action === "delete-photo") {
+    const id = clip(body.id, 40);
+    if (!id) return { error: "Foto não encontrada." };
+    const { error } = await db.from("fotos").delete().eq("id", id);
+    if (error) return { error: "Não consegui excluir a foto." };
+    const service = createServiceClient();
+    if (service) await service.storage.from("fotos").remove([`${id}.jpg`]);
+    return done();
+  }
+
+  if (action === "set-whatsapp") {
+    const whatsapp = normalizeWhatsapp(clip(body.whatsapp, 20));
+    if (whatsapp && !isWhatsapp(whatsapp)) return { error: "O WhatsApp precisa do DDD. Pode incluir o 55." };
+    const { error } = await db.from("site").upsert({ id: 1, whatsapp });
+    if (error) return { error: "Não consegui salvar o número." };
+    return done();
+  }
+
+  if (action === "publish") {
+    const { data: rows } = await db.from("reservas").select("id, status");
+    for (const row of rows || []) {
+      await db.from("reservas").update({ publicada: row.status !== "canc" }).eq("id", row.id);
+    }
+    const { data: photos } = await db.from("fotos").select("id");
+    for (const photo of photos || []) {
+      await db.from("fotos").update({ publica: true }).eq("id", photo.id);
+    }
+    return done();
+  }
+
+  return { error: "Ação desconhecida." };
+}
+
+function isStatus(value: string): value is Status {
+  return value === "pre" || value === "conf" || value === "real" || value === "canc";
+}

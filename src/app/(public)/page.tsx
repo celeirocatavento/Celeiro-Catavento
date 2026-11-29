@@ -1,0 +1,13 @@
+import { PublicSite } from "@/components/public-site";
+import { loadPublic } from "@/lib/public-data";
+
+export const instant = false;
+
+export default async function HomePage() {
+  const data = await loadPublic();
+  return (
+    <div className="wrap" id="app">
+      <PublicSite busy={data.busy} fotos={data.fotos} whatsapp={data.whatsapp} />
+    </div>
+  );
+}

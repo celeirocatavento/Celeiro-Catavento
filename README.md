@@ -1,30 +1,38 @@
 # Celeiro Catavento
 
-Site do Celeiro Catavento, um espaço para casamentos, aniversários e encontros de família. A página pública mostra o celeiro, as datas livres e um botão para pedir orçamento no WhatsApp. A gestão guarda reservas, pagamentos, despesas e fotos.
+Site público do Celeiro Catavento e a gestão de reservas, despesas e fotos. O visitante vê o celeiro, as datas livres e o botão de orçamento. A gestão fica em `/admin` e pede e-mail e senha.
 
-O WhatsApp começa vazio. Informe o número na gestão, em Site público, antes de divulgar o botão.
+## Variáveis
 
-## Como usar
+Na Vercel, o servidor lê:
 
-1. Abra a página e veja as datas no calendário. Vermelho é ocupado, sem cor é livre.
-2. Escolha um dia livre e toque em **Pedir orçamento**. A conversa abre no WhatsApp com a data preenchida.
-3. Em **Área do administrador**, crie um PIN de 4 a 8 números.
-4. Lance reservas, pagamentos e despesas. As fotos e as datas ocupadas só entram na página pública quando você clica em **Atualizar datas ocupadas no site público**.
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- `SUPABASE_SERVICE_ROLE_KEY` ou `SUPABASE_SECRET_KEY` (só no servidor, para guardar as fotos)
+- `NEXT_PUBLIC_WHATSAPP` com DDI e DDD, por exemplo `5524999990000`. Se ficar vazio, a gestão pode salvar o número no painel.
+- `NEXT_PUBLIC_SITE_URL` com o endereço público, para o link de redefinição de senha. Na Vercel o endereço de produção também serve.
+- `ADMIN_HOST` opcional, por exemplo `admin.seudominio.com.br`. Nesse host, `/` abre a gestão e as rotas continuam `/admin`, `/admin/agenda` e as demais.
 
-## Onde ficam os dados
+A chave de serviço não vai para o navegador.
 
-Sem o Supabase, a gestão grava em `data/store.json` e as fotos em `data/fotos/`, na máquina que está rodando o app. Esses arquivos não vão para o git. O PIN fica como hash, e a sessão fica num cookie `httpOnly`.
+## Banco
 
-Na Vercel, com `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` (ou `SUPABASE_SECRET_KEY`), a gestão vai para a tabela `celeiro` e as fotos para o bucket `fotos`. A integração da Vercel também pode preencher `NEXT_PUBLIC_SUPABASE_URL` no lugar de `SUPABASE_URL`. A chave de serviço fica só no servidor.
+No SQL Editor do Supabase, rode `supabase/migrations/20261129000000_admin_auth.sql`.
+
+Desligue o cadastro público: Authentication → Sign In / Providers → Email → desmarque **Allow new users to sign up**.
+
+Crie o administrador:
+
+1. Authentication → Users → Add user. Informe e-mail e senha e confirme o e-mail.
+2. Copie o UUID do usuário e rode `insert into public.admins (user_id) values ('UUID-DO-USUARIO');`.
+
+Para um segundo editor, repita os dois passos com o e-mail dessa pessoa. Quem entra com e-mail e senha mas não está em `admins` não lê nem grava reservas, despesas ou fotos.
+
+O limite de tentativas de login é o do Supabase Auth.
 
 ## Publicar
 
-A publicação usa as contas do cliente. Abra cada link já logado nessa conta.
-
-1. O repositório do cliente é [celeirocatavento/Celeiro-Catavento](https://github.com/celeirocatavento/Celeiro-Catavento).
-2. Importe esse repositório na [Vercel do cliente](https://vercel.com/new/clone?repository-url=https://github.com/celeirocatavento/Celeiro-Catavento).
-3. Crie o projeto no [Supabase do cliente](https://supabase.com/dashboard/new), abra o SQL Editor e rode `supabase/schema.sql`.
-4. Ligue os dois na [integração Supabase da Vercel](https://vercel.com/integrations/supabase) e faça um novo deploy.
+O repositório do cliente é [celeirocatavento/Celeiro-Catavento](https://github.com/celeirocatavento/Celeiro-Catavento). A Vercel publica o ramo `main` em https://celeirocatavento.vercel.app.
 
 ## Rodar localmente
 
@@ -33,4 +41,14 @@ npm install
 npm run dev
 ```
 
-O servidor sobe em [http://127.0.0.1:4317](http://127.0.0.1:4317).
+O servidor sobe em http://127.0.0.1:4317.
+
+## Checklist
+
+1. Abra `/`. Não há link para a gestão, nem no topo nem no rodapé.
+2. Abra `/admin`. A página vai para `/admin/login`.
+3. Entre com o e-mail e a senha certos. A gestão abre no painel. Uma senha errada mostra "E-mail ou senha incorretos".
+4. **Sair** volta para `/admin/login` e a gestão pede login de novo.
+5. Um usuário autenticado fora de `admins` vê que a conta não está autorizada e não recebe os dados.
+6. Sem sessão, `select` em `reservas` ou `despesas` com a chave anônima não devolve linhas.
+7. `/robots.txt` bloqueia `/admin` e o sitemap só lista a página pública.

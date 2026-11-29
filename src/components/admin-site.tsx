@@ -1,6 +1,9 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+
+import { adminAction } from "@/app/admin/actions";
 
 import { Calendar } from "@/components/calendar";
 import {
@@ -17,7 +20,6 @@ import {
 } from "@/lib/model";
 
 export type AdminData = {
-  authenticated: true;
   whatsapp: string;
   ev: Evento[];
   dp: Despesa[];
@@ -25,30 +27,31 @@ export type AdminData = {
   publishedBusy: string[];
 };
 
-type Tab = "painel" | "agenda" | "reservas" | "fin" | "fotos";
+type Section = "painel" | "agenda" | "reservas" | "fin" | "fotos";
 
 export function AdminSite({
+  section,
   data,
-  status,
-  onPublic,
-  onAction,
-  onUpload,
+  dateDefault = "",
 }: {
+  section: Section;
   data: AdminData;
-  status: string;
-  onPublic: () => void;
-  onAction: (body: Record<string, unknown>) => Promise<{ error?: string; code?: string } | void>;
-  onUpload: (
-    file: File,
-    key: string,
-    onProgress?: (loaded: number, total: number) => void,
-  ) => Promise<{ error?: string; duplicate?: boolean } | void>;
+  dateDefault?: string;
 }) {
-  const [tab, setTab] = useState<Tab>("painel");
+  const router = useRouter();
   const [armed, setArmed] = useState("");
-  const [pre, setPre] = useState("");
   const today = todayIso();
   const active = data.ev.filter((event) => event.st !== "canc");
+  const onAction = async (body: Record<string, unknown>) => {
+    const result = await adminAction(body);
+    router.refresh();
+    return result;
+  };
+  const onUpload = (file: File, key: string, onProgress?: (loaded: number, total: number) => void) =>
+    uploadPhoto(file, key, onProgress).then((result) => {
+      if (!result?.error) router.refresh();
+      return result;
+    });
 
   function askDelete(id: string, run: () => void) {
     if (armed === id) {
@@ -60,71 +63,72 @@ export function AdminSite({
   }
 
   return (
-    <div>
-      <div className="top">
-        <b>Celeiro Catavento · Gestão</b>
-        <span>
-          <span id="st">{status}</span>{" "}
-          <button type="button" className="lk" onClick={onPublic}>
-            Ver site público
-          </button>
-        </span>
-      </div>
-      <nav role="tablist" aria-label="Gestão">
-        {(
-          [
-            ["painel", "Painel"],
-            ["agenda", "Agenda"],
-            ["reservas", "Reservas"],
-            ["fin", "Financeiro"],
-            ["fotos", "Fotos"],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={tab === id}
-            onClick={() => setTab(id)}
-          >
-            {label}
-          </button>
-        ))}
-      </nav>
-      <div className="adm">
-        {tab === "painel" ? (
-          <Painel data={data} active={active} today={today} onAction={onAction} />
-        ) : null}
-        {tab === "agenda" ? (
-          <Agenda
-            active={active}
-            today={today}
-            onOpenReservas={(day) => {
-              setPre(day);
-              setTab("reservas");
-            }}
-          />
-        ) : null}
-        {tab === "reservas" ? (
-          <Reservas
-            events={data.ev}
-            active={active}
-            dateDefault={pre}
-            armed={armed}
-            askDelete={askDelete}
-            onAction={onAction}
-            onAdded={() => setPre("")}
-          />
-        ) : null}
-        {tab === "fin" ? (
-          <Financeiro expenses={data.dp} active={active} armed={armed} askDelete={askDelete} onAction={onAction} />
-        ) : null}
-        {tab === "fotos" ? (
-          <Fotos fotos={data.fotos} armed={armed} askDelete={askDelete} onAction={onAction} onUpload={onUpload} />
-        ) : null}
-      </div>
+    <div className="adm">
+      {section === "painel" ? <Painel data={data} active={active} today={today} onAction={onAction} /> : null}
+      {section === "agenda" ? (
+        <Agenda active={active} today={today} onOpenReservas={(day) => router.push(`/admin/reservas?dia=${day}`)} />
+      ) : null}
+      {section === "reservas" ? (
+        <Reservas
+          events={data.ev}
+          active={active}
+          dateDefault={dateDefault}
+          armed={armed}
+          askDelete={askDelete}
+          onAction={onAction}
+          onAdded={() => router.replace("/admin/reservas")}
+        />
+      ) : null}
+      {section === "fin" ? (
+        <Financeiro expenses={data.dp} active={active} armed={armed} askDelete={askDelete} onAction={onAction} />
+      ) : null}
+      {section === "fotos" ? (
+        <Fotos fotos={data.fotos} armed={armed} askDelete={askDelete} onAction={onAction} onUpload={onUpload} />
+      ) : null}
     </div>
   );
+}
+
+function uploadPhoto(file: File, key: string, onProgress?: (loaded: number, total: number) => void) {
+  const form = new FormData();
+  form.set("file", file);
+  form.set("key", key);
+  return new Promise<{ error?: string; duplicate?: boolean } | void>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    let settled = false;
+    const finish = (run: () => void) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      run();
+    };
+    const timer = window.setTimeout(() => {
+      xhr.abort();
+      finish(() => reject(new DOMException("The operation was aborted due to timeout", "TimeoutError")));
+    }, 20000);
+    xhr.open("POST", "/api/gestao/fotos");
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress?.(event.loaded, event.total);
+    };
+    xhr.onload = () => {
+      finish(() => {
+        let json: { error?: string; duplicate?: boolean } | null = null;
+        try {
+          json = JSON.parse(xhr.responseText) as { error?: string; duplicate?: boolean };
+        } catch {
+          json = null;
+        }
+        if (xhr.status < 200 || xhr.status >= 300) {
+          resolve({ error: json?.error || "Falha ao enviar." });
+          return;
+        }
+        resolve({ duplicate: json?.duplicate });
+      });
+    };
+    xhr.onerror = () => finish(() => reject(new Error("falha ao enviar")));
+    xhr.onabort = () => finish(() => reject(new DOMException("The operation was aborted due to timeout", "TimeoutError")));
+    xhr.send(form);
+  });
 }
 
 function sum(items: number[]) {

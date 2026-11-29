@@ -102,8 +102,8 @@ footer { padding: 1.5rem 0 5rem; color: var(--muted); border-top: 1px solid var(
 .adm { padding-bottom: 3rem; }
 .adm h2 { font-size: 1.1rem; font-family: var(--font-karla), sans-serif; font-weight: 600; margin: 1.4rem 0 0.6rem; }
 nav { display: flex; gap: 0.25rem; border-bottom: 2px solid var(--line); overflow-x: auto; }
-nav button { background: none; border: 0; padding: 0.7rem 1rem; font: 600 0.95rem var(--font-karla), sans-serif; color: var(--muted); cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -2px; white-space: nowrap; border-radius: 0; width: auto; }
-nav button[aria-selected="true"] { color: var(--red); border-color: var(--red); }
+nav a, nav button { background: none; border: 0; padding: 0.7rem 1rem; font: 600 0.95rem var(--font-karla), sans-serif; color: var(--muted); cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -2px; white-space: nowrap; border-radius: 0; width: auto; text-decoration: none; }
+nav a[aria-current="page"], nav button[aria-selected="true"] { color: var(--red); border-color: var(--red); }
 
 .grid { display: grid; gap: 0.7rem; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-top: 1rem; }
 .stat, .card, .row { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 0.9rem; }

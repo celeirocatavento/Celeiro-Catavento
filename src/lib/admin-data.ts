@@ -1,0 +1,57 @@
+import { connection } from "next/server";
+
+import { readSession } from "@/lib/auth";
+import type { Despesa, Evento, Foto, Status } from "@/lib/model";
+
+export type AdminData = {
+  whatsapp: string;
+  ev: Evento[];
+  dp: Despesa[];
+  fotos: Foto[];
+  publishedBusy: string[];
+};
+
+const empty: AdminData = { whatsapp: "", ev: [], dp: [], fotos: [], publishedBusy: [] };
+
+export async function loadAdminData(): Promise<AdminData | null> {
+  await connection();
+  const session = await readSession();
+  if (!session.user || !session.admin || !session.supabase) return null;
+  const db = session.supabase;
+  const [reservas, despesas, fotos, site] = await Promise.all([
+    db.from("reservas").select("id, nome, tipo, dia, convidados, valor, pago, status, publicada").order("dia"),
+    db.from("despesas").select("id, titulo, categoria, dia, valor").order("dia"),
+    db.from("fotos").select("id, legenda, chave, ordem").order("ordem"),
+    db.from("site").select("whatsapp").eq("id", 1).maybeSingle(),
+  ]);
+  const events = (reservas.data || []).map((row) => ({
+    id: row.id as string,
+    nome: row.nome as string,
+    tipo: row.tipo as string,
+    d: String(row.dia).slice(0, 10),
+    n: Number(row.convidados) || 0,
+    val: Number(row.valor) || 0,
+    pago: Number(row.pago) || 0,
+    st: row.status as Status,
+    publicada: Boolean(row.publicada),
+  }));
+  return {
+    whatsapp: (site.data?.whatsapp as string) || "",
+    ev: events.map(({ publicada: _publicada, ...event }) => event),
+    dp: (despesas.data || []).map((row) => ({
+      id: row.id as string,
+      t: row.titulo as string,
+      c: row.categoria as string,
+      d: String(row.dia).slice(0, 10),
+      v: Number(row.valor) || 0,
+    })),
+    fotos: (fotos.data || []).map((row) => ({
+      id: row.id as string,
+      t: (row.legenda as string) || "",
+      k: (row.chave as string) || "",
+    })),
+    publishedBusy: events.filter((event) => event.publicada && event.st !== "canc").map((event) => event.d),
+  };
+}
+
+export { empty as emptyAdmin };

@@ -3,17 +3,19 @@ import { mkdir, writeFile } from "node:fs/promises";
 
 import type { NextRequest } from "next/server";
 
-import { hasSession, json, openRequest, sameOrigin } from "@/lib/api-guard";
+import { json, openRequest, sameOrigin } from "@/lib/api-guard";
+import { readSession } from "@/lib/auth";
 import { clip } from "@/lib/model";
-import { adminView, fotoDir, fotoPath, readStore, updateStore } from "@/lib/store";
-import { usesSupabase, writeFotoBytes } from "@/lib/supabase";
+import { fotoDir, fotoPath } from "@/lib/store";
+import { usesSupabase, writeFotoBytes } from "@/lib/supabase/storage";
 
 export const maxDuration = 20;
 
 export async function POST(request: NextRequest) {
   await openRequest();
   if (!sameOrigin(request)) return json({ error: "Origem recusada." }, 403);
-  if (!(await hasSession(request))) {
+  const session = await readSession();
+  if (!session.user || !session.admin || !session.supabase) {
     return json({ error: "Sem permissão para enviar fotos." }, 401);
   }
   const form = await request.formData().catch(() => null);
@@ -26,9 +28,9 @@ export async function POST(request: NextRequest) {
   }
   if (file.size > 8_000_000) return json({ error: "Arquivo grande demais." }, 400);
 
-  const store = await readStore();
-  if (key && store.fotos.some((foto) => foto.k === key)) {
-    return json({ duplicate: true, ...adminView(store) });
+  if (key) {
+    const { data: existing } = await session.supabase.from("fotos").select("id").eq("chave", key).maybeSingle();
+    if (existing) return json({ duplicate: true });
   }
 
   const id = randomUUID();
@@ -40,11 +42,18 @@ export async function POST(request: NextRequest) {
       await mkdir(fotoDir, { recursive: true });
       await writeFile(fotoPath(id), bytes);
     }
-    const saved = await updateStore((current) => {
-      current.fotos.push({ id, t: "", k: key || name });
-      return adminView(current);
+    const { data: last } = await session.supabase.from("fotos").select("ordem").order("ordem", { ascending: false }).limit(1);
+    const ordem = (last?.[0]?.ordem ?? -1) + 1;
+    const { error } = await session.supabase.from("fotos").insert({
+      id,
+      path: `${id}.jpg`,
+      legenda: "",
+      ordem,
+      publica: false,
+      chave: key || name,
     });
-    return json(saved);
+    if (error) return json({ error: "Não consegui registrar a foto." }, 500);
+    return json({ id });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Não consegui guardar a foto.";
     return json({ error: message.replace(/eyJ[\w.-]+/g, "").slice(0, 180) }, 500);
