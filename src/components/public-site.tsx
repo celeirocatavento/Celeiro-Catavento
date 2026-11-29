@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { LogoMark } from "@/components/logo-mark";
-import { isWhatsapp, mapEmbed, mapLink, quoteMessage } from "@/lib/model";
+import { celeiroAddress, isWhatsapp, mapEmbed, mapLink, quoteMessage } from "@/lib/model";
 
 export type PublicFoto = { id: string; t: string };
 
@@ -130,15 +130,18 @@ export function PublicSite({
               {referencia.trim() ||
                 "Consulte o mapa abaixo para encontrar nosso endereço e planejar sua visita. Caso tenha dúvidas sobre como chegar ou precise de mais informações, entre em contato com nossa equipe. Será um prazer recebê-lo!"}
             </p>
-            {endereco.trim() ? <p className="m">{endereco}</p> : null}
-            <iframe
-              className="mapframe"
-              title="Mapa do Celeiro Catavento"
-              src={embed}
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              allowFullScreen
-            />
+            <p className="m">{endereco.trim() || celeiroAddress}</p>
+            <div className="maplink">
+              <iframe
+                className="mapframe"
+                title="Mapa do Celeiro Catavento"
+                src={embed}
+                loading="lazy"
+                tabIndex={-1}
+                referrerPolicy="no-referrer-when-downgrade"
+              />
+              <a className="maphit" href={directions} target="_blank" rel="noopener" aria-label="Abrir o Celeiro Catavento no Google Maps" />
+            </div>
             <a className="lk" href={directions} target="_blank" rel="noopener">
               Abrir no Google Maps
             </a>

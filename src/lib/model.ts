@@ -97,13 +97,14 @@ export const defaultQuote = [
   "Número de convidados: ",
 ].join("\n");
 
-const celeiroPin = { lat: "-21.632042", lng: "-41.270811" };
+export const celeiroAddress = "Caveta, km 13, Travessão, Campos dos Goytacazes - RJ";
+
+const celeiroQuery = "Celeiro Catavento, 9P9H+5HP, Travessão, Campos dos Goytacazes - RJ";
 
 export function mapLink(address: string, link: string) {
   const saved = safeMapLink(link);
   if (saved) return saved;
-  const place = address.trim();
-  if (!place) return `https://www.google.com/maps/search/?api=1&query=${celeiroPin.lat},${celeiroPin.lng}`;
+  const place = address.trim() || celeiroQuery;
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`;
 }
 
@@ -111,7 +112,7 @@ export function mapEmbed(address: string, link: string) {
   const saved = safeMapLink(link);
   if (saved && (saved.includes("output=embed") || saved.includes("/maps/embed"))) return saved;
   const fromLink = saved ? embedQuery(saved) : "";
-  const query = fromLink || address.trim() || `${celeiroPin.lat},${celeiroPin.lng}`;
+  const query = fromLink || address.trim() || celeiroQuery;
   return `https://www.google.com/maps?hl=pt-BR&q=${encodeURIComponent(query)}&z=17&output=embed`;
 }
 

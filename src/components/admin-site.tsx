@@ -156,7 +156,7 @@ function Localizacao({
             maxLength={400}
           />
         </label>
-        <p className="m">Se o link ficar vazio, o mapa usa o endereço. Sem endereço, abre o ponto do Celeiro Catavento.</p>
+        <p className="m">Se o link ficar vazio, o mapa abre o Celeiro Catavento em Caveta, km 13, Travessão.</p>
         <button className="btn" type="submit">
           Salvar
         </button>
