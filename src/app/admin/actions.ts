@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { hasAnyAdmin, readSession, safeNext } from "@/lib/auth";
+import { clearActivity, hasAnyAdmin, readSession, safeNext, touchActivity } from "@/lib/auth";
 import { siteOrigin } from "@/lib/site";
 import {
   CATEGORIAS,
@@ -53,6 +53,7 @@ export async function signIn(_prev: { error: string }, formData: FormData) {
     if (error.status === 429) return { error: "Muitas tentativas. Tente de novo em instantes." };
     return { error: "Usuário ou senha incorretos" };
   }
+  await touchActivity();
   redirect(safeNext(String(formData.get("next") || "")));
 }
 
@@ -95,6 +96,7 @@ export async function createFirstAdmin(_prev: { error: string }, formData: FormD
   }
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return { error: "O usuário foi criado, mas a entrada falhou. Tente entrar de novo." };
+  await touchActivity();
   redirect("/admin");
 }
 
@@ -136,11 +138,13 @@ export async function updateAccount(_prev: { error: string; ok?: string }, formD
     password: nextPassword || currentPassword,
   });
   if (error) return { error: "O acesso foi salvo. Entre de novo com os dados novos." };
+  await touchActivity();
   revalidatePath("/admin", "layout");
   return { error: "", ok: "Usuário e senha atualizados." };
 }
 
 export async function signOut() {
+  await clearActivity();
   const supabase = await createClient();
   if (supabase) await supabase.auth.signOut();
   redirect("/admin/login");

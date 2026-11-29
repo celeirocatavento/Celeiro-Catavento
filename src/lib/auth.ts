@@ -1,8 +1,9 @@
+import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 
+import { ACTIVITY_COOKIE, activityFresh } from "@/lib/activity";
 import { safeNext } from "@/lib/safe-next";
-import { signedInToday } from "@/lib/session-day";
 import { ensureSchema } from "@/lib/supabase/migrate";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -26,12 +27,35 @@ export async function readSession() {
   if (!supabase) return { supabase: null, user: null, admin: false };
   const { data } = await supabase.auth.getUser();
   const user = data.user;
-  if (!user || !signedInToday(user.last_sign_in_at)) {
+  const jar = await cookies();
+  const fresh = activityFresh(jar.get(ACTIVITY_COOKIE)?.value);
+  if (!user || !fresh) {
     if (user) await supabase.auth.signOut();
+    await clearActivity();
     return { supabase, user: null, admin: false };
   }
   const { data: row } = await supabase.from("admins").select("user_id").eq("user_id", user.id).maybeSingle();
   return { supabase, user, admin: Boolean(row) };
+}
+
+export async function touchActivity() {
+  const jar = await cookies();
+  jar.set(ACTIVITY_COOKIE, String(Date.now()), {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    secure: process.env.NODE_ENV === "production",
+    maxAge: 30 * 60,
+  });
+}
+
+export async function clearActivity() {
+  try {
+    const jar = await cookies();
+    jar.set(ACTIVITY_COOKIE, "", { path: "/", maxAge: 0 });
+  } catch {
+    // Num Server Component o middleware é quem apaga o cookie.
+  }
 }
 
 export async function requireAdmin(nextPath = "/admin") {

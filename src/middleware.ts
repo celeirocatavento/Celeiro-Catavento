@@ -1,15 +1,15 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+import { ACTIVITY_COOKIE, activityFresh } from "@/lib/activity";
 import { safeNext } from "@/lib/safe-next";
-import { signedInToday } from "@/lib/session-day";
 import { publicSupabaseEnv } from "@/lib/supabase/env";
 
 export async function middleware(request: NextRequest) {
   const requestHeaders = new Headers(request.headers);
   let response = NextResponse.next({ request: { headers: requestHeaders } });
   const env = publicSupabaseEnv();
-  let user: { id: string; last_sign_in_at?: string | null } | null = null;
+  let user: { id: string } | null = null;
 
   if (env) {
     const supabase = createServerClient(env.url, env.anon, {
@@ -26,9 +26,18 @@ export async function middleware(request: NextRequest) {
     });
     const { data } = await supabase.auth.getUser();
     user = data.user;
-    if (user && !signedInToday(user.last_sign_in_at)) {
+    if (user && !activityFresh(request.cookies.get(ACTIVITY_COOKIE)?.value)) {
       await supabase.auth.signOut();
       user = null;
+      response.cookies.set(ACTIVITY_COOKIE, "", { path: "/", maxAge: 0 });
+    } else if (user) {
+      response.cookies.set(ACTIVITY_COOKIE, String(Date.now()), {
+        httpOnly: true,
+        sameSite: "lax",
+        path: "/",
+        secure: process.env.NODE_ENV === "production",
+        maxAge: 30 * 60,
+      });
     }
   }
 
