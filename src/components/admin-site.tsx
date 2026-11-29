@@ -99,6 +99,8 @@ export function AdminSite({
           events={data.ev}
           active={active}
           dateDefault={dateDefault}
+          whatsapp={data.whatsapp}
+          mensagem={data.mensagem}
           armed={armed}
           askDelete={askDelete}
           onAction={onAction}
@@ -237,8 +239,6 @@ function Painel({
     cats[item.c] = (cats[item.c] || 0) + item.v;
   });
   const max = Math.max(1, ...Object.values(cats));
-  const [phone, setPhone] = useState(data.whatsapp);
-  const [message, setMessage] = useState(data.mensagem || defaultQuote);
   const [publishNote, setPublishNote] = useState("");
 
   return (
@@ -287,33 +287,6 @@ function Painel({
           Abrir o site público
         </a>
       </p>
-      <form
-        className="fm one"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void onAction({ action: "set-whatsapp", whatsapp: phone, mensagem: message }).then((result) => {
-            setPublishNote(result?.error || "Número e mensagem salvos.");
-          });
-        }}
-      >
-        <label>
-          WhatsApp dos orçamentos
-          <input value={phone} onChange={(event) => setPhone(event.target.value)} inputMode="tel" />
-        </label>
-        <label>
-          Mensagem do WhatsApp
-          <textarea
-            value={message}
-            onChange={(event) => setMessage(event.target.value)}
-            rows={6}
-            maxLength={1000}
-          />
-        </label>
-        <p className="m">Escreva {"{data}"} no ponto em que a data escolhida no calendário deve aparecer.</p>
-        <button className="btn" type="submit">
-          Salvar
-        </button>
-      </form>
       <p style={{ display: "flex", gap: "0.6rem", alignItems: "center", flexWrap: "wrap" }}>
         <button
           className="btn"
@@ -387,6 +360,8 @@ function Reservas({
   events,
   active,
   dateDefault,
+  whatsapp,
+  mensagem,
   armed,
   askDelete,
   onAction,
@@ -395,6 +370,8 @@ function Reservas({
   events: Evento[];
   active: Evento[];
   dateDefault: string;
+  whatsapp: string;
+  mensagem: string;
   armed: string;
   askDelete: (id: string, run: () => void) => void;
   onAction: (body: Record<string, unknown>) => Promise<{ error?: string; code?: string } | void>;
@@ -402,6 +379,9 @@ function Reservas({
 }) {
   const [notice, setNotice] = useState("");
   const [forceDay, setForceDay] = useState("");
+  const [phone, setPhone] = useState(whatsapp);
+  const [message, setMessage] = useState(mensagem || defaultQuote);
+  const [saved, setSaved] = useState("");
   const sorted = [...events].sort((a, b) => (a.d < b.d ? -1 : 1));
   return (
     <>
@@ -509,6 +489,31 @@ function Reservas({
           </div>
         ))}
       </div>
+      <h2>WhatsApp</h2>
+      <p className="m">Esse número e essa mensagem são usados no botão de orçamento do site público.</p>
+      <form
+        className="fm one"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void onAction({ action: "set-whatsapp", whatsapp: phone, mensagem: message }).then((result) => {
+            setSaved(result?.error || "Número e mensagem salvos.");
+          });
+        }}
+      >
+        <label>
+          WhatsApp dos orçamentos
+          <input value={phone} onChange={(event) => setPhone(event.target.value)} inputMode="tel" />
+        </label>
+        <label>
+          Mensagem do WhatsApp
+          <textarea value={message} onChange={(event) => setMessage(event.target.value)} rows={6} maxLength={1000} />
+        </label>
+        <p className="m">Escreva {"{data}"} no ponto em que a data escolhida no calendário deve aparecer.</p>
+        <button className="btn" type="submit">
+          Salvar
+        </button>
+      </form>
+      {saved ? <p className="m">{saved}</p> : null}
     </>
   );
 }
