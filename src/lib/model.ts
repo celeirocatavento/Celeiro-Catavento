@@ -92,12 +92,37 @@ export const defaultQuote = [
   "Número de convidados: ",
 ].join("\n");
 
+const celeiroPin = { lat: "-21.632042", lng: "-41.270811" };
+
 export function mapLink(address: string, link: string) {
   const saved = safeMapLink(link);
   if (saved) return saved;
   const place = address.trim();
-  if (!place) return "";
+  if (!place) return `https://www.google.com/maps/search/?api=1&query=${celeiroPin.lat},${celeiroPin.lng}`;
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`;
+}
+
+export function mapEmbed(address: string, link: string) {
+  const saved = safeMapLink(link);
+  if (saved && (saved.includes("output=embed") || saved.includes("/maps/embed"))) return saved;
+  const fromLink = saved ? embedQuery(saved) : "";
+  const query = fromLink || address.trim() || `${celeiroPin.lat},${celeiroPin.lng}`;
+  return `https://www.google.com/maps?hl=pt-BR&q=${encodeURIComponent(query)}&z=17&output=embed`;
+}
+
+function embedQuery(link: string) {
+  try {
+    const url = new URL(link);
+    const at = url.href.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+    if (at) return `${at[1]},${at[2]}`;
+    const query = url.searchParams.get("query") || url.searchParams.get("q");
+    if (query) return query;
+    const place = url.pathname.match(/\/maps\/place\/([^/]+)/);
+    if (place) return decodeURIComponent(place[1].replace(/\+/g, " "));
+  } catch {
+    return "";
+  }
+  return "";
 }
 
 export function safeMapLink(link: string) {

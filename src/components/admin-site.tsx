@@ -132,7 +132,7 @@ function Localizacao({
   return (
     <>
       <h2>Localização</h2>
-      <p className="m">Este endereço aparece no site público, no lugar do calendário.</p>
+      <p className="m">O mapa aparece direto na página pública, abaixo do texto de como chegar.</p>
       <form
         className="fm one"
         onSubmit={(event) => {
@@ -160,7 +160,7 @@ function Localizacao({
             maxLength={400}
           />
         </label>
-        <p className="m">Se o link ficar vazio, o botão do site abre o Google Maps com o endereço.</p>
+        <p className="m">Se o link ficar vazio, o mapa usa o endereço. Sem endereço, abre o ponto do Celeiro Catavento.</p>
         <button className="btn" type="submit">
           Salvar
         </button>

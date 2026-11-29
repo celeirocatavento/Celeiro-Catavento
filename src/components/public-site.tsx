@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { LogoMark } from "@/components/logo-mark";
-import { isWhatsapp, mapLink, quoteMessage } from "@/lib/model";
+import { isWhatsapp, mapEmbed, mapLink, quoteMessage } from "@/lib/model";
 
 export type PublicFoto = { id: string; t: string };
 
@@ -26,6 +26,7 @@ export function PublicSite({
   const [slide, setSlide] = useState(0);
   const text = quoteMessage("", mensagem);
   const directions = mapLink(endereco, mapa);
+  const embed = mapEmbed(endereco, mapa);
   const link = isWhatsapp(whatsapp)
     ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(text)}`
     : "";
@@ -122,15 +123,25 @@ export function PublicSite({
       {fotos.length ? <Gallery fotos={fotos} /> : null}
       <div className="two" id="local">
         <div className="rv">
-          <h2>Localização</h2>
+          <h2>Nossa Localização</h2>
           <div className="place">
-            {endereco ? <p>{endereco}</p> : <p className="m">O endereço ainda não foi informado.</p>}
-            {referencia ? <p className="m">{referencia}</p> : null}
-            {directions ? (
-              <a className="btn" href={directions} target="_blank" rel="noopener">
-                Abrir no mapa
-              </a>
-            ) : null}
+            <p>Estamos em um local de fácil acesso para oferecer mais comodidade a você.</p>
+            <p>
+              {referencia.trim() ||
+                "Consulte o mapa abaixo para encontrar nosso endereço e planejar sua visita. Caso tenha dúvidas sobre como chegar ou precise de mais informações, entre em contato com nossa equipe. Será um prazer recebê-lo!"}
+            </p>
+            {endereco.trim() ? <p className="m">{endereco}</p> : null}
+            <iframe
+              className="mapframe"
+              title="Mapa do Celeiro Catavento"
+              src={embed}
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              allowFullScreen
+            />
+            <a className="lk" href={directions} target="_blank" rel="noopener">
+              Abrir no Google Maps
+            </a>
           </div>
           {note ? <p className="leg note">{note}</p> : null}
         </div>
