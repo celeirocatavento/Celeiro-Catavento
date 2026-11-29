@@ -21,7 +21,7 @@ export default async function LoginPage({
         </b>
         <p className="m">
           {first
-            ? "Crie o usuário e a senha da gestão. Depois você troca os dois no painel, sem sair do app."
+            ? "Crie o usuário e a senha da gestão. Depois você troca os dois na aba Conta."
             : "Entre com o usuário da gestão."}
         </p>
         {blocked ? <p className="m" style={{ color: "var(--red)" }}>Esta conta não está autorizada.</p> : null}

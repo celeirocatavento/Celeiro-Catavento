@@ -9,6 +9,7 @@ const tabs = [
   ["/admin/reservas", "Reservas"],
   ["/admin/financeiro", "Financeiro"],
   ["/admin/fotos", "Fotos"],
+  ["/admin/conta", "Conta"],
 ] as const;
 
 export function AdminNav() {
