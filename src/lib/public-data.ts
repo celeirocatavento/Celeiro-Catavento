@@ -16,6 +16,9 @@ export async function loadPublic() {
     fotos: [] as { id: string; t: string }[],
     whatsapp: isWhatsapp(fromEnv) ? fromEnv : "",
     mensagem: "",
+    endereco: "",
+    referencia: "",
+    mapa: "",
   };
   const supabase = await createClient();
   const service = createServiceClient();
@@ -24,7 +27,7 @@ export async function loadPublic() {
   const [days, site] = supabase
     ? await Promise.all([
         supabase.from("datas_ocupadas").select("dia"),
-        supabase.from("site_publico").select("whatsapp, mensagem").maybeSingle(),
+        supabase.from("site_publico").select("whatsapp, mensagem, endereco, referencia, mapa").maybeSingle(),
       ])
     : [null, null];
   const saved = normalizeWhatsapp(typeof site?.data?.whatsapp === "string" ? site.data.whatsapp : "");
@@ -34,6 +37,9 @@ export async function loadPublic() {
     fotos,
     whatsapp: isWhatsapp(fromEnv) ? fromEnv : saved,
     mensagem: typeof site?.data?.mensagem === "string" ? site.data.mensagem : "",
+    endereco: typeof site?.data?.endereco === "string" ? site.data.endereco : "",
+    referencia: typeof site?.data?.referencia === "string" ? site.data.referencia : "",
+    mapa: typeof site?.data?.mapa === "string" ? site.data.mapa : "",
   };
 }
 

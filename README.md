@@ -1,6 +1,6 @@
 # Celeiro Catavento
 
-Site público do Celeiro Catavento e a gestão de reservas, despesas e fotos. O visitante vê o celeiro, as datas livres e o botão de orçamento. A gestão fica em `/admin` e pede usuário e senha. O e-mail não é obrigatório.
+Site público do Celeiro Catavento e a gestão de reservas, despesas e fotos. O visitante vê o celeiro, a localização e o botão de orçamento. A gestão fica em `/admin` e pede usuário e senha. O e-mail não é obrigatório.
 
 ## Variáveis
 

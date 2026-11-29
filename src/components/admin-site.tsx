@@ -25,13 +25,16 @@ export type AdminData = {
   usuario: string;
   whatsapp: string;
   mensagem: string;
+  endereco: string;
+  referencia: string;
+  mapa: string;
   ev: Evento[];
   dp: Despesa[];
   fotos: Foto[];
   publishedBusy: string[];
 };
 
-type Section = "painel" | "agenda" | "reservas" | "fin" | "fotos";
+type Section = "painel" | "agenda" | "reservas" | "fin" | "fotos" | "local";
 
 export function AdminSite({
   section,
@@ -108,7 +111,60 @@ export function AdminSite({
       {section === "fotos" ? (
         <Fotos fotos={data.fotos} armed={armed} askDelete={askDelete} onAction={onAction} onUpload={onUpload} />
       ) : null}
+      {section === "local" ? <Localizacao data={data} onAction={onAction} /> : null}
     </div>
+  );
+}
+
+function Localizacao({
+  data,
+  onAction,
+}: {
+  data: AdminData;
+  onAction: (body: Record<string, unknown>) => Promise<{ error?: string; code?: string } | void>;
+}) {
+  const [address, setAddress] = useState(data.endereco);
+  const [note, setNote] = useState(data.referencia);
+  const [map, setMap] = useState(data.mapa);
+  const [message, setMessage] = useState("");
+  return (
+    <>
+      <h2>Localização</h2>
+      <p className="m">Este endereço aparece no site público, no lugar do calendário.</p>
+      <form
+        className="fm one"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void onAction({ action: "set-local", endereco: address, referencia: note, mapa: map }).then((result) => {
+            setMessage(result && "error" in result && result.error ? result.error : "Localização salva.");
+          });
+        }}
+      >
+        <label>
+          Endereço
+          <textarea value={address} onChange={(event) => setAddress(event.target.value)} rows={3} maxLength={240} />
+        </label>
+        <label>
+          Como chegar
+          <textarea value={note} onChange={(event) => setNote(event.target.value)} rows={4} maxLength={500} />
+        </label>
+        <label>
+          Link do mapa
+          <input
+            value={map}
+            onChange={(event) => setMap(event.target.value)}
+            inputMode="url"
+            placeholder="https://maps.google.com/..."
+            maxLength={400}
+          />
+        </label>
+        <p className="m">Se o link ficar vazio, o botão do site abre o Google Maps com o endereço.</p>
+        <button className="btn" type="submit">
+          Salvar
+        </button>
+      </form>
+      {message ? <p className="m">{message}</p> : null}
+    </>
   );
 }
 

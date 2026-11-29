@@ -52,19 +52,28 @@ button, input, select { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid var(--warn); outline-offset: 2px; }
 
 .wrap { max-width: 1000px; margin: 0 auto; padding: 0 1.25rem; }
-@media (max-width: 640px) { .top { flex-direction: column; align-items: flex-start; gap: 0.35rem; } }
-.top { display: flex; justify-content: space-between; align-items: center; padding: 1rem 0; gap: 1rem; }
+.top {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  padding: 1rem max(1.25rem, env(safe-area-inset-right)) 1rem max(1.25rem, env(safe-area-inset-left));
+  gap: 1rem;
+  text-align: left;
+}
+@media (max-width: 640px) { .top { flex-direction: row; align-items: center; justify-content: flex-start; } }
 .top b { font-family: var(--font-alfa), Georgia, serif; font-weight: 400; color: var(--red); font-size: 1.15rem; }
-.brand { display: inline-flex; align-items: center; gap: 0.55rem; min-width: 0; }
+.brand { display: inline-flex; align-items: center; justify-content: flex-start; gap: 0.55rem; min-width: 0; margin-right: auto; text-align: left; }
 .logo-mark { flex: none; display: block; height: 2.65rem; width: auto; }
 .logo-mark .mill { transform-box: fill-box; transform-origin: center; animation: mill-spin 6.5s linear infinite; }
 @keyframes mill-spin { to { transform: rotate(360deg); } }
 .lk { background: none; border: 0; font: 600 0.95rem inherit; font-family: inherit; color: var(--ink); border-bottom: 2px solid var(--red); cursor: pointer; padding: 0; }
 
-.hero { display: grid; gap: 2rem; align-items: center; padding: 1.5rem 0 1.25rem; }
+.hero { display: grid; gap: 2rem; align-items: center; justify-items: start; text-align: left; padding: 1.5rem 0 1.25rem; }
 @media (min-width: 800px) { .hero { grid-template-columns: 1.1fr 0.9fr; padding-bottom: 2rem; } }
 .barn { width: min(100%, 340px); height: auto; display: block; }
-@media (max-width: 799px) { .barn { width: min(78%, 300px); margin-inline: auto; } }
+@media (max-width: 799px) { .barn { width: min(78%, 300px); margin-inline: 0; } }
 .hero h1 { font-size: clamp(2.4rem, 7.5vw, 4.4rem); color: var(--red); }
 .hero p { color: var(--muted); font-size: 1.2rem; max-width: 34rem; margin: 1.2rem 0 1.6rem; }
 
@@ -78,7 +87,10 @@ h2 { font-size: clamp(1.6rem, 4.5vw, 2.3rem); margin-bottom: 1.2rem; }
 .cols h3 { color: var(--red); font-size: 1.3rem; margin-bottom: 0.4rem; }
 .cols p { margin: 0; color: var(--muted); }
 
-.two { display: grid; gap: 2.5rem; padding: 3rem 0; grid-template-columns: 1fr !important; }
+.two { display: grid; gap: 2.5rem; padding: 3rem 0; grid-template-columns: 1fr !important; justify-items: start; }
+.place { width: min(100%, 640px); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 1rem 1.1rem; text-align: left; }
+.place p { margin: 0.4rem 0 0; }
+.place .btn { margin-top: 0.9rem; }
 .two .cal { max-width: 620px; }
 .cal { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 0.8rem; }
 .ch { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; gap: 0.4rem; }
@@ -123,7 +135,11 @@ footer { padding: 1.5rem 0 5rem; color: var(--muted); border-top: 1px solid var(
 .admin-head-row {
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: 0.55rem;
+  max-width: none;
+  margin-left: 0;
+  margin-right: 0;
   min-height: 56px;
   padding-top: 0.45rem;
   padding-bottom: 0.45rem;
@@ -212,7 +228,7 @@ footer { padding: 1.5rem 0 5rem; color: var(--muted); border-top: 1px solid var(
 .admin-dock.is-hidden { display: none; }
 .admin-dock nav {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   margin: 0;
   border: 0;
 }
@@ -227,10 +243,10 @@ footer { padding: 1.5rem 0 5rem; color: var(--muted); border-top: 1px solid var(
   padding: 0.35rem 0.15rem 0.4rem;
   color: var(--muted);
   text-decoration: none;
-  font: 600 12px/1.1 var(--font-karla), sans-serif;
+  font: 600 11px/1.1 var(--font-karla), sans-serif;
   border-radius: 12px;
 }
-.admin-dock a span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-dock a span { max-width: 100%; overflow: hidden; text-align: center; white-space: normal; }
 .admin-dock a[aria-current="page"] {
   color: var(--red);
   background: color-mix(in srgb, var(--red) 10%, transparent);

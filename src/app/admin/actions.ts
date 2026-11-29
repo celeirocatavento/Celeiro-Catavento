@@ -12,6 +12,7 @@ import {
   clip,
   isWhatsapp,
   normalizeWhatsapp,
+  safeMapLink,
   type Status,
 } from "@/lib/model";
 import { displayLogin, loginEmail } from "@/lib/login-name";
@@ -303,6 +304,16 @@ export async function adminAction(body: Record<string, unknown>) {
     if (whatsapp && !isWhatsapp(whatsapp)) return { error: "O WhatsApp precisa do DDD. Pode incluir o 55." };
     const { error } = await db.from("site").upsert({ id: 1, whatsapp, mensagem });
     if (error) return { error: "Não consegui salvar." };
+    return done();
+  }
+
+  if (action === "set-local") {
+    const endereco = clip(body.endereco, 240);
+    const referencia = clip(body.referencia, 500);
+    const mapa = clip(body.mapa, 400);
+    if (mapa && !safeMapLink(mapa)) return { error: "Use um link https do Google Maps." };
+    const { error } = await db.from("site").upsert({ id: 1, endereco, referencia, mapa });
+    if (error) return { error: "Não consegui salvar a localização." };
     return done();
   }
 

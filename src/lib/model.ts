@@ -92,6 +92,32 @@ export const defaultQuote = [
   "Número de convidados: ",
 ].join("\n");
 
+export function mapLink(address: string, link: string) {
+  const saved = safeMapLink(link);
+  if (saved) return saved;
+  const place = address.trim();
+  if (!place) return "";
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`;
+}
+
+export function safeMapLink(link: string) {
+  const value = link.trim();
+  if (!value) return "";
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:") return "";
+    const host = url.hostname.toLowerCase().replace(/^www\./, "");
+    const google = host === "google.com" || host.endsWith(".google.com") || host.startsWith("maps.google.");
+    const osm = host === "openstreetmap.org" || host.endsWith(".openstreetmap.org");
+    const goo = host === "maps.app.goo.gl";
+    if (!google && !osm && !goo) return "";
+    if (google && !url.pathname.startsWith("/maps")) return "";
+    return url.toString();
+  } catch {
+    return "";
+  }
+}
+
 export function quoteMessage(date: string, template?: string) {
   const source = template?.trim() || defaultQuote;
   return source.split("{data}").join(date ? showDay(date) : "");

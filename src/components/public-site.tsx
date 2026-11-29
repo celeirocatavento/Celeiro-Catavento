@@ -2,31 +2,30 @@
 
 import { useEffect, useState } from "react";
 
-import { Calendar } from "@/components/calendar";
 import { LogoMark } from "@/components/logo-mark";
-import { isWhatsapp, quoteMessage, showDay } from "@/lib/model";
+import { isWhatsapp, mapLink, quoteMessage } from "@/lib/model";
 
 export type PublicFoto = { id: string; t: string };
 
 export function PublicSite({
-  busy,
   fotos,
   whatsapp,
   mensagem = "",
+  endereco = "",
+  referencia = "",
+  mapa = "",
 }: {
-  busy: string[];
   fotos: PublicFoto[];
   whatsapp: string;
   mensagem?: string;
+  endereco?: string;
+  referencia?: string;
+  mapa?: string;
 }) {
-  const [month, setMonth] = useState(() => new Date());
-  const [chosen, setChosen] = useState("");
   const [note, setNote] = useState("");
   const [slide, setSlide] = useState(0);
-  const today = new Date();
-  const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
-  const occupied = new Set(busy);
-  const text = quoteMessage(chosen, mensagem);
+  const text = quoteMessage("", mensagem);
+  const directions = mapLink(endereco, mapa);
   const link = isWhatsapp(whatsapp)
     ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(text)}`
     : "";
@@ -65,7 +64,7 @@ export function PublicSite({
       window.removeEventListener("scroll", onScroll);
       window.clearInterval(timer);
     };
-  }, [fotos.length, busy.length]);
+  }, [fotos.length]);
 
   function ask(event: React.MouseEvent) {
     if (link) return;
@@ -97,8 +96,8 @@ export function PublicSite({
         <div>
           <h1>Seu evento dentro de um celeiro de verdade.</h1>
           <p>Casamentos, aniversários e encontros de família em um celeiro de madeira cercado de pasto.</p>
-          <a className="btn" href="#orc">
-            Ver datas livres
+          <a className="btn" href="#local">
+            Como chegar
           </a>
         </div>
         {fotos.length ? null : <Barn />}
@@ -121,30 +120,24 @@ export function PublicSite({
         </div>
       </section>
       {fotos.length ? <Gallery fotos={fotos} /> : null}
-      <div className="two" id="orc">
+      <div className="two" id="local">
         <div className="rv">
-          <h2>Datas disponíveis</h2>
-          <Calendar
-            month={month}
-            onMonth={setMonth}
-            selected={chosen}
-            today={todayKey}
-            mark={(day) => ({ busy: occupied.has(day), label: "Ocupado" })}
-            onPick={(day, isBusy) => {
-              if (isBusy) {
-                setNote("Esta data já está ocupada. Escolha outra.");
-                return;
-              }
-              setChosen(day);
-              setNote(`Data escolhida: ${showDay(day)}. Toque no botão verde Pedir orçamento para enviar.`);
-            }}
-          />
+          <h2>Localização</h2>
+          <div className="place">
+            {endereco ? <p>{endereco}</p> : <p className="m">O endereço ainda não foi informado.</p>}
+            {referencia ? <p className="m">{referencia}</p> : null}
+            {directions ? (
+              <a className="btn" href={directions} target="_blank" rel="noopener">
+                Abrir no mapa
+              </a>
+            ) : null}
+          </div>
           {note ? <p className="leg note">{note}</p> : null}
         </div>
       </div>
       <a
         className="fab"
-        href={link || "#orc"}
+        href={link || "#local"}
         target={link ? "_blank" : undefined}
         rel={link ? "noopener" : undefined}
         aria-label="Pedir orçamento pelo WhatsApp"

@@ -52,6 +52,9 @@ values (1, '')
 on conflict (id) do nothing;
 
 alter table public.site add column if not exists mensagem text not null default '';
+alter table public.site add column if not exists endereco text not null default '';
+alter table public.site add column if not exists referencia text not null default '';
+alter table public.site add column if not exists mapa text not null default '';
 
 insert into storage.buckets (id, name, public)
 values ('fotos', 'fotos', false)
@@ -129,7 +132,7 @@ where publica;
 
 create or replace view public.site_publico
 with (security_invoker = false) as
-select whatsapp, mensagem
+select whatsapp, mensagem, endereco, referencia, mapa
 from public.site
 where id = 1;
 

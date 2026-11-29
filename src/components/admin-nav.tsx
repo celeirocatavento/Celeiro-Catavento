@@ -7,6 +7,7 @@ import {
   Images,
   LayoutDashboard,
   LogOut,
+  MapPin,
   UserRound,
   Wallet,
 } from "lucide-react";
@@ -23,6 +24,7 @@ const tabs = [
   { href: "/admin/reservas", label: "Reservas", icon: ClipboardList },
   { href: "/admin/financeiro", label: "Financeiro", icon: Wallet },
   { href: "/admin/fotos", label: "Fotos", icon: Images },
+  { href: "/admin/localizacao", label: "Localização", icon: MapPin },
 ] as const;
 
 export function isCurrent(path: string, href: string) {
