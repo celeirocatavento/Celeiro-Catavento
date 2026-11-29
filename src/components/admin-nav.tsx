@@ -15,6 +15,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { signOut } from "@/app/admin/actions";
+import { LogoMark } from "@/components/logo-mark";
 
 const tabs = [
   { href: "/admin", label: "Painel", icon: LayoutDashboard },
@@ -93,7 +94,7 @@ export function AdminChrome({ dock = true }: { dock?: boolean }) {
       <header className="admin-head">
         <div className="wrap admin-head-row">
           <div className="admin-brand">
-            <BarnMark />
+            <LogoMark />
             <b>
               <span className="admin-brand-name">Celeiro Catavento</span>
               <span className="admin-brand-role">Gestão</span>
@@ -148,13 +149,3 @@ export function AdminChrome({ dock = true }: { dock?: boolean }) {
   );
 }
 
-function BarnMark() {
-  return (
-    <svg className="admin-mark" viewBox="0 0 64 56" width="26" height="23" aria-hidden>
-      <polygon className="r" points="2,24 32,3 62,24" />
-      <rect className="w" x="8" y="22" width="48" height="32" />
-      <rect className="door" x="25" y="32" width="14" height="22" />
-      <path className="x" d="M25 32l14 22M39 32L25 54" />
-    </svg>
-  );
-}

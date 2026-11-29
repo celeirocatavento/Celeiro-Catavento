@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { Calendar } from "@/components/calendar";
+import { LogoMark } from "@/components/logo-mark";
 import { isWhatsapp, quoteMessage, showDay } from "@/lib/model";
 
 export type PublicFoto = { id: string; t: string };
@@ -75,7 +76,10 @@ export function PublicSite({
   return (
     <>
       <div className="top">
-        <b>Celeiro Catavento</b>
+        <span className="brand">
+          <LogoMark />
+          <b>Celeiro Catavento</b>
+        </span>
       </div>
       <section className={fotos.length ? "hero hb" : "hero"}>
         {fotos.length ? (

@@ -55,6 +55,10 @@ button, input, select { font: inherit; color: inherit; }
 @media (max-width: 640px) { .top { flex-direction: column; align-items: flex-start; gap: 0.35rem; } }
 .top { display: flex; justify-content: space-between; align-items: center; padding: 1rem 0; gap: 1rem; }
 .top b { font-family: var(--font-alfa), Georgia, serif; font-weight: 400; color: var(--red); font-size: 1.15rem; }
+.brand { display: inline-flex; align-items: center; gap: 0.55rem; min-width: 0; }
+.logo-mark { flex: none; display: block; height: 2.65rem; width: auto; }
+.logo-mark .mill { transform-box: fill-box; transform-origin: center; animation: mill-spin 6.5s linear infinite; }
+@keyframes mill-spin { to { transform: rotate(360deg); } }
 .lk { background: none; border: 0; font: 600 0.95rem inherit; font-family: inherit; color: var(--ink); border-bottom: 2px solid var(--red); cursor: pointer; padding: 0; }
 
 .hero { display: grid; gap: 2rem; align-items: center; padding: 1.5rem 0 1.25rem; }
@@ -141,11 +145,7 @@ footer { padding: 1.5rem 0 5rem; color: var(--muted); border-top: 1px solid var(
   .admin-brand b { flex-direction: row; align-items: baseline; gap: 0.35rem; }
   .admin-brand-role::before { content: "· "; }
 }
-.admin-mark { flex: none; display: block; }
-.admin-mark .w { fill: var(--red); }
-.admin-mark .r { fill: var(--ink); }
-.admin-mark .door { fill: var(--on-red); }
-.admin-mark .x { fill: none; stroke: var(--red); stroke-width: 1.7; }
+.admin-brand .logo-mark { height: 2.35rem; }
 .admin-status {
   margin: 0;
   flex: 0 1 auto;
@@ -310,7 +310,7 @@ svg.c text { fill: var(--muted); font-size: 11px; }
 @media (prefers-reduced-motion: reduce) {
   .rv { opacity: 1; transform: none; transition: none; }
   .hbg img, .hbg img.on { transition: none; animation: none; }
-  .trk, .upload-track.prep i { animation: none; }
+  .trk, .upload-track.prep i, .logo-mark .mill { animation: none; }
   .mq { overflow-x: auto; }
 }
 .gal { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0.75rem; }

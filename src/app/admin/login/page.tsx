@@ -1,4 +1,5 @@
 import { LoginForm } from "@/app/admin/login/login-form";
+import { LogoMark } from "@/components/logo-mark";
 import { hasAnyAdmin } from "@/lib/auth";
 import { safeNext } from "@/lib/safe-next";
 
@@ -16,9 +17,12 @@ export default async function LoginPage({
   return (
     <main className="wrap" style={{ padding: "3rem 1.25rem" }}>
       <div className="card" style={{ maxWidth: 460, margin: "0 auto" }}>
-        <b style={{ fontFamily: "var(--font-alfa), Georgia, serif", fontWeight: 400, color: "var(--red)", fontSize: "1.35rem" }}>
-          Celeiro Catavento
-        </b>
+        <span className="brand">
+          <LogoMark />
+          <b style={{ fontFamily: "var(--font-alfa), Georgia, serif", fontWeight: 400, color: "var(--red)", fontSize: "1.35rem" }}>
+            Celeiro Catavento
+          </b>
+        </span>
         <p className="m">
           {first
             ? "Crie o usuário e a senha da gestão. Depois você troca os dois em Conta."
