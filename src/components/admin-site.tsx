@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { Calendar } from "@/components/calendar";
 import {
@@ -38,7 +38,11 @@ export function AdminSite({
   status: string;
   onPublic: () => void;
   onAction: (body: Record<string, unknown>) => Promise<{ error?: string; code?: string } | void>;
-  onUpload: (file: File, key: string) => Promise<{ error?: string; duplicate?: boolean } | void>;
+  onUpload: (
+    file: File,
+    key: string,
+    onProgress?: (loaded: number, total: number) => void,
+  ) => Promise<{ error?: string; duplicate?: boolean } | void>;
 }) {
   const [tab, setTab] = useState<Tab>("painel");
   const [armed, setArmed] = useState("");
@@ -498,41 +502,64 @@ function Fotos({
   armed: string;
   askDelete: (id: string, run: () => void) => void;
   onAction: (body: Record<string, unknown>) => Promise<{ error?: string; code?: string } | void>;
-  onUpload: (file: File, key: string) => Promise<{ error?: string; duplicate?: boolean } | void>;
+  onUpload: (
+    file: File,
+    key: string,
+    onProgress?: (loaded: number, total: number) => void,
+  ) => Promise<{ error?: string; duplicate?: boolean } | void>;
 }) {
   const [note, setNote] = useState("");
+  const [progress, setProgress] = useState<UploadProgress | null>(null);
+  const sending = useRef(false);
 
   async function send(files: File[]) {
+    if (sending.current) return;
     const images = files.filter(
       (file) => file.type.startsWith("image/") || /\.(jpe?g|png|webp|gif|avif|heic|heif)$/i.test(file.name),
     );
     if (!images.length) {
+      setProgress(null);
       setNote(`Nenhuma foto encontrada nessa pasta (${files.length} arquivos lidos).`);
       return;
     }
+    sending.current = true;
+    setNote("");
     let added = 0;
     let duplicate = 0;
     const failed: string[] = [];
-    for (const file of images) {
-      const place = added + duplicate + failed.length + 1;
-      setNote(`Preparando ${place} de ${images.length}…`);
-      try {
-        const shrunk = await shrink(file);
-        if (!shrunk && file.size > 1_200_000) {
-          failed.push(`${file.name} (muito pesada; envie um JPG menor)`);
-          continue;
+    try {
+      for (const file of images) {
+        const place = added + duplicate + failed.length + 1;
+        setProgress({ current: place, total: images.length, name: file.name, phase: "preparando", ratio: 0 });
+        try {
+          const shrunk = await shrink(file);
+          if (!shrunk && file.size > 1_200_000) {
+            failed.push(`${file.name} (muito pesada; envie um JPG menor)`);
+            continue;
+          }
+          setProgress({ current: place, total: images.length, name: file.name, phase: "enviando", ratio: 0 });
+          const payload = shrunk ? new File([shrunk], file.name, { type: "image/jpeg" }) : file;
+          const result = await onUpload(payload, `${file.name}|${file.size}`, (loaded, total) => {
+            setProgress({
+              current: place,
+              total: images.length,
+              name: file.name,
+              phase: "enviando",
+              ratio: total > 0 ? Math.min(1, loaded / total) : 0,
+            });
+          });
+          if (result?.duplicate) duplicate += 1;
+          else if (result?.error) failed.push(`${file.name} (${result.error})`);
+          else added += 1;
+        } catch (error) {
+          const timedOut = error instanceof DOMException && (error.name === "TimeoutError" || error.name === "AbortError");
+          const message = timedOut ? "o envio passou de 20 segundos" : error instanceof Error ? error.message : "falha ao enviar";
+          failed.push(`${file.name} (${message})`);
         }
-        setNote(`Enviando ${place} de ${images.length}…`);
-        const payload = shrunk ? new File([shrunk], file.name, { type: "image/jpeg" }) : file;
-        const result = await onUpload(payload, `${file.name}|${file.size}`);
-        if (result?.duplicate) duplicate += 1;
-        else if (result?.error) failed.push(`${file.name} (${result.error})`);
-        else added += 1;
-      } catch (error) {
-        const timedOut = error instanceof DOMException && (error.name === "TimeoutError" || error.name === "AbortError");
-        const message = timedOut ? "o envio passou de 20 segundos" : error instanceof Error ? error.message : "falha ao enviar";
-        failed.push(`${file.name} (${message})`);
       }
+    } finally {
+      sending.current = false;
+      setProgress(null);
     }
     const ignored = files.length - images.length;
     setNote(
@@ -556,6 +583,7 @@ function Fotos({
           accept="image/*"
           multiple
           aria-label="Escolher fotos"
+          disabled={progress !== null}
           onChange={(event) => {
             const list = [...(event.target.files || [])];
             event.target.value = "";
@@ -568,6 +596,7 @@ function Fotos({
         <input
           type="file"
           multiple
+          disabled={progress !== null}
           aria-label="Escolher pasta"
           ref={(node) => {
             node?.setAttribute("webkitdirectory", "");
@@ -583,7 +612,8 @@ function Fotos({
           }}
         />
       </label>
-      <p className="m">{note}</p>
+      {progress ? <UploadBar progress={progress} /> : null}
+      {note ? <p className="m">{note}</p> : null}
       <div className="gal" style={{ marginTop: "1rem" }}>
         {fotos.length === 0 ? <span className="m">Nenhuma foto ainda.</span> : null}
         {fotos.map((foto, index) => (
@@ -745,6 +775,41 @@ function Payment({ onPay }: { onPay: (amount: number) => void }) {
         Registrar pagamento
       </button>
     </span>
+  );
+}
+
+type UploadProgress = {
+  current: number;
+  total: number;
+  name: string;
+  phase: "preparando" | "enviando";
+  ratio: number;
+};
+
+function UploadBar({ progress }: { progress: UploadProgress }) {
+  const done = progress.current - 1 + (progress.phase === "enviando" ? progress.ratio : 0);
+  const percent = Math.max(0, Math.min(100, Math.round((done / progress.total) * 100)));
+  const label = progress.phase === "preparando" ? "Preparando" : "Enviando";
+  return (
+    <div className="upload">
+      <div className="upload-top">
+        <span>
+          {label} {progress.current} de {progress.total}
+        </span>
+        <b>{percent}%</b>
+      </div>
+      <div
+        className={progress.phase === "preparando" ? "upload-track prep" : "upload-track"}
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent}
+        aria-label="Carregamento das fotos"
+      >
+        <i style={progress.phase === "enviando" ? { width: `${percent}%` } : undefined} />
+      </div>
+      <p className="upload-name m">{progress.name}</p>
+    </div>
   );
 }
 

@@ -149,7 +149,7 @@ svg.c text { fill: var(--muted); font-size: 11px; }
 @media (prefers-reduced-motion: reduce) {
   .rv { opacity: 1; transform: none; transition: none; }
   .hbg img, .hbg img.on { transition: none; animation: none; }
-  .trk { animation: none; }
+  .trk, .upload-track.prep i { animation: none; }
   .mq { overflow-x: auto; }
 }
 .gal { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0.75rem; }
@@ -158,3 +158,12 @@ svg.c text { fill: var(--muted); font-size: 11px; }
 .pay { display: flex; gap: 0.3rem; align-items: center; }
 .pay input { width: 11.5rem; }
 .note { color: var(--ink); font-weight: 600; }
+.upload { margin: 0.85rem 0 0.35rem; }
+.upload-top { display: flex; justify-content: space-between; gap: 0.75rem; align-items: baseline; font-size: 0.92rem; font-weight: 600; }
+.upload-top b { color: var(--red); font-variant-numeric: tabular-nums; }
+.upload-name { margin: 0.35rem 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.upload-track { height: 10px; margin-top: 0.4rem; background: var(--line); border-radius: 99px; overflow: hidden; }
+.upload-track i { display: block; height: 100%; width: 0; background: var(--red); border-radius: 99px; transition: width 0.18s ease; }
+.upload-track.prep { position: relative; }
+.upload-track.prep i { width: 38%; animation: upload-slide 1.1s ease-in-out infinite; }
+@keyframes upload-slide { from { transform: translateX(-130%); } to { transform: translateX(280%); } }

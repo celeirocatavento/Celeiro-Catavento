@@ -82,19 +82,42 @@ export default function HomePage() {
     return {};
   }
 
-  async function upload(file: File, key: string) {
+  function upload(file: File, key: string, onProgress?: (loaded: number, total: number) => void) {
     const form = new FormData();
     form.set("file", file);
     form.set("key", key);
-    const response = await fetch("/api/gestao/fotos", {
-      method: "POST",
-      body: form,
-      signal: AbortSignal.timeout(20000),
+    return new Promise<{ error?: string; duplicate?: boolean } | void>((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      let settled = false;
+      const finish = (run: () => void) => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timer);
+        run();
+      };
+      const timer = window.setTimeout(() => {
+        xhr.abort();
+        finish(() => reject(new DOMException("The operation was aborted due to timeout", "TimeoutError")));
+      }, 20000);
+      xhr.open("POST", "/api/gestao/fotos");
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable) onProgress?.(event.loaded, event.total);
+      };
+      xhr.onload = () => {
+        finish(() => {
+          const json = parseUpload(xhr.responseText);
+          if (xhr.status < 200 || xhr.status >= 300) {
+            resolve({ error: json?.error || "Falha ao enviar." });
+            return;
+          }
+          if (json?.authenticated) setGate(json);
+          resolve({ duplicate: json?.duplicate });
+        });
+      };
+      xhr.onerror = () => finish(() => reject(new Error("falha ao enviar")));
+      xhr.onabort = () => finish(() => reject(new DOMException("The operation was aborted due to timeout", "TimeoutError")));
+      xhr.send(form);
     });
-    const json = (await response.json().catch(() => null)) as (AdminData & { error?: string; duplicate?: boolean }) | null;
-    if (!response.ok) return { error: json?.error || "Falha ao enviar." };
-    if (json?.authenticated) setGate(json);
-    return { duplicate: json?.duplicate };
   }
 
   return (
@@ -135,6 +158,14 @@ export default function HomePage() {
       ) : null}
     </div>
   );
+}
+
+function parseUpload(raw: string) {
+  try {
+    return JSON.parse(raw) as AdminData & { error?: string; duplicate?: boolean };
+  } catch {
+    return null;
+  }
 }
 
 function Access({
