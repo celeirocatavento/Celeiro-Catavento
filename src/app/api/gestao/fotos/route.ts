@@ -8,6 +8,8 @@ import { clip } from "@/lib/model";
 import { adminView, fotoDir, fotoPath, readStore, updateStore } from "@/lib/store";
 import { usesSupabase, writeFotoBytes } from "@/lib/supabase";
 
+export const maxDuration = 20;
+
 export async function POST(request: NextRequest) {
   await openRequest();
   if (!sameOrigin(request)) return json({ error: "Origem recusada." }, 403);
@@ -38,14 +40,15 @@ export async function POST(request: NextRequest) {
       await mkdir(fotoDir, { recursive: true });
       await writeFile(fotoPath(id), bytes);
     }
-    await updateStore((current) => {
+    const saved = await updateStore((current) => {
       current.fotos.push({ id, t: "", k: key || name });
+      return adminView(current);
     });
+    return json(saved);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Não consegui guardar a foto.";
     return json({ error: message.replace(/eyJ[\w.-]+/g, "").slice(0, 180) }, 500);
   }
-  return json(adminView(await readStore()));
 }
 
 function isUpload(value: FormDataEntryValue | null): value is File {

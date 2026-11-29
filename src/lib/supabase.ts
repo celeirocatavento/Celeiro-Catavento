@@ -47,14 +47,38 @@ export async function readFotoBytes(id: string) {
 
 export async function writeFotoBytes(id: string, bytes: Buffer, type = "image/jpeg") {
   const db = must(database());
-  const body = new Blob([new Uint8Array(bytes)], { type });
   const path = `${id}.jpg`;
-  let { error } = await db.storage.from(bucket).upload(path, body, { contentType: type, upsert: true });
+  const body = Uint8Array.from(bytes);
+  let { error } = await withTimeout(upload(db, path, body, type), 12000);
   if (error && /bucket not found/i.test(error.message)) {
-    await db.storage.createBucket(bucket, { public: false });
-    ({ error } = await db.storage.from(bucket).upload(path, body, { contentType: type, upsert: true }));
+    await withTimeout(db.storage.createBucket(bucket, { public: false }), 8000);
+    ({ error } = await withTimeout(upload(db, path, body, type), 12000));
   }
   if (error) throw new Error(error.message || "Não consegui guardar a foto.");
+}
+
+function upload(db: SupabaseClient, path: string, body: Uint8Array, type: string) {
+  return db.storage.from(bucket).upload(path, body, {
+    contentType: type,
+    upsert: true,
+    cacheControl: "3600",
+  });
+}
+
+function withTimeout<T>(work: Promise<T>, ms: number) {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("O envio da foto demorou demais.")), ms);
+    work.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
 }
 
 export async function deleteFotoBytes(id: string) {

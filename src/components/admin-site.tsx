@@ -514,16 +514,23 @@ function Fotos({
     let duplicate = 0;
     const failed: string[] = [];
     for (const file of images) {
-      setNote(`Enviando ${added + duplicate + failed.length + 1} de ${images.length}…`);
+      const place = added + duplicate + failed.length + 1;
+      setNote(`Preparando ${place} de ${images.length}…`);
       try {
         const shrunk = await shrink(file);
+        if (!shrunk && file.size > 1_200_000) {
+          failed.push(`${file.name} (muito pesada; envie um JPG menor)`);
+          continue;
+        }
+        setNote(`Enviando ${place} de ${images.length}…`);
         const payload = shrunk ? new File([shrunk], file.name, { type: "image/jpeg" }) : file;
         const result = await onUpload(payload, `${file.name}|${file.size}`);
         if (result?.duplicate) duplicate += 1;
         else if (result?.error) failed.push(`${file.name} (${result.error})`);
         else added += 1;
       } catch (error) {
-        const message = error instanceof Error ? error.message : "falha ao enviar";
+        const timedOut = error instanceof DOMException && (error.name === "TimeoutError" || error.name === "AbortError");
+        const message = timedOut ? "o envio passou de 20 segundos" : error instanceof Error ? error.message : "falha ao enviar";
         failed.push(`${file.name} (${message})`);
       }
     }
@@ -742,21 +749,52 @@ function Payment({ onPay }: { onPay: (amount: number) => void }) {
 }
 
 function shrink(file: File) {
+  if (file.type === "image/jpeg" && file.size > 0 && file.size <= 600_000) return Promise.resolve(file);
   return new Promise<Blob | null>((resolve) => {
+    const timer = window.setTimeout(() => finish(null), 8000);
+    const finish = (blob: Blob | null) => {
+      window.clearTimeout(timer);
+      resolve(blob);
+    };
+    prepare(file).then(finish, () => finish(null));
+  });
+}
+
+async function prepare(file: File) {
+  if (typeof createImageBitmap === "function") {
+    const bitmap = await createImageBitmap(file, { resizeWidth: 1400, resizeQuality: "medium" });
+    try {
+      return draw(bitmap, bitmap.width, bitmap.height);
+    } finally {
+      bitmap.close();
+    }
+  }
+  const image = await loadImage(file);
+  const scale = Math.min(1, 1400 / Math.max(image.width, image.height));
+  return draw(image, Math.max(1, Math.round(image.width * scale)), Math.max(1, Math.round(image.height * scale)));
+}
+
+function draw(source: CanvasImageSource, width: number, height: number) {
+  const canvas = document.createElement("canvas");
+  const longest = Math.max(width, height);
+  const scale = longest > 1400 ? 1400 / longest : 1;
+  canvas.width = Math.max(1, Math.round(width * scale));
+  canvas.height = Math.max(1, Math.round(height * scale));
+  canvas.getContext("2d")?.drawImage(source, 0, 0, canvas.width, canvas.height);
+  return new Promise<Blob | null>((resolve) => canvas.toBlob((blob) => resolve(blob), "image/jpeg", 0.72));
+}
+
+function loadImage(file: File) {
+  return new Promise<HTMLImageElement>((resolve, reject) => {
     const image = new Image();
     const url = URL.createObjectURL(file);
     image.onload = () => {
-      const scale = Math.min(1, 1600 / Math.max(image.width, image.height));
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.max(1, Math.round(image.width * scale));
-      canvas.height = Math.max(1, Math.round(image.height * scale));
-      canvas.getContext("2d")?.drawImage(image, 0, 0, canvas.width, canvas.height);
       URL.revokeObjectURL(url);
-      canvas.toBlob((blob) => resolve(blob), "image/jpeg", 0.85);
+      resolve(image);
     };
     image.onerror = () => {
       URL.revokeObjectURL(url);
-      resolve(null);
+      reject(new Error("formato"));
     };
     image.src = url;
   });

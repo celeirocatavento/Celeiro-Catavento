@@ -86,7 +86,11 @@ export default function HomePage() {
     const form = new FormData();
     form.set("file", file);
     form.set("key", key);
-    const response = await fetch("/api/gestao/fotos", { method: "POST", body: form });
+    const response = await fetch("/api/gestao/fotos", {
+      method: "POST",
+      body: form,
+      signal: AbortSignal.timeout(20000),
+    });
     const json = (await response.json().catch(() => null)) as (AdminData & { error?: string; duplicate?: boolean }) | null;
     if (!response.ok) return { error: json?.error || "Falha ao enviar." };
     if (json?.authenticated) setGate(json);
