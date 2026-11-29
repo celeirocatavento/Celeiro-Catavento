@@ -170,7 +170,7 @@ function Gallery({ fotos }: { fotos: PublicFoto[] }) {
       </figure>
     ));
   return (
-    <section className="rv" style={{ padding: "3rem 0 0" }}>
+    <section className="rv in" style={{ padding: "3rem 0 0" }}>
       <h2>Conheça o espaço</h2>
       <div className="mq">
         <div className="trk" style={{ animationDuration: `${seconds}s` }}>
