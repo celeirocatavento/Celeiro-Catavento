@@ -3,10 +3,14 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { ACTIVITY_COOKIE, activityCookieOptions, activityFresh, sealActivity } from "@/lib/activity";
 import { safeNext } from "@/lib/safe-next";
+import { securityHeaders } from "@/lib/security-headers";
 import { publicSupabaseEnv } from "@/lib/supabase/env";
 
 export async function middleware(request: NextRequest) {
+  const nonce = btoa(crypto.randomUUID());
   const requestHeaders = new Headers(request.headers);
+  const policy = securityHeaders(request.nextUrl.pathname, nonce).find((header) => header.key === "Content-Security-Policy-Report-Only");
+  if (policy) requestHeaders.set(policy.key, policy.value);
   let response = NextResponse.next({ request: { headers: requestHeaders } });
   const env = publicSupabaseEnv();
   let user: { id: string } | null = null;
@@ -56,20 +60,21 @@ export async function middleware(request: NextRequest) {
   }
 
   if (path === "/admin/login" && user) {
-    const next = safeNext(request.nextUrl.searchParams.get("next"));
+    const parsed = new URL(safeNext(request.nextUrl.searchParams.get("next")), "http://localhost");
     const dest = request.nextUrl.clone();
-    dest.pathname = next;
-    dest.search = "";
+    dest.pathname = parsed.pathname;
+    dest.search = parsed.search;
     return carry(NextResponse.redirect(dest));
   }
 
   if (url.pathname !== request.nextUrl.pathname) {
     return carry(NextResponse.rewrite(url));
   }
-  return response;
+  return carry(response);
 
   function carry(next: NextResponse) {
     response.cookies.getAll().forEach((cookie) => next.cookies.set(cookie));
+    for (const header of securityHeaders(path, nonce)) next.headers.set(header.key, header.value);
     return next;
   }
 }

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { safeNext } from "@/lib/safe-next";
+import { callbackTarget } from "@/lib/safe-next";
 import { isFakeLoginEmail } from "@/lib/login-name";
 import { siteOrigin } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
@@ -21,7 +21,5 @@ export async function GET(request: Request) {
       }
     }
   }
-  const requested = url.searchParams.get("next");
-  const dest = requested ? safeNext(requested) : "/admin/redefinir-senha";
-  return NextResponse.redirect(new URL(dest, siteOrigin()));
+  return NextResponse.redirect(callbackTarget(url.searchParams.get("next"), siteOrigin()));
 }
