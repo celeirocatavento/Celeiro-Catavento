@@ -36,11 +36,12 @@ export const metadata: Metadata = {
     type: "website",
     images: [
       {
-        url: "/og.png",
+        url: "https://celeirocatavento.vercel.app/share.jpg",
+        secureUrl: "https://celeirocatavento.vercel.app/share.jpg",
         width: 1200,
         height: 630,
         alt: "Logo do Celeiro Catavento",
-        type: "image/png",
+        type: "image/jpeg",
       },
     ],
   },
@@ -48,7 +49,14 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Celeiro Catavento",
     description,
-    images: ["/og.png"],
+    images: [
+      {
+        url: "/share.jpg",
+        width: 1200,
+        height: 630,
+        alt: "Logo do Celeiro Catavento",
+      },
+    ],
   },
   applicationName: "Celeiro Catavento",
   appleWebApp: {
@@ -69,6 +77,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="pt-BR" className={`${alfa.variable} ${karla.variable}`}>
       <head>
+        <link rel="image_src" href="https://celeirocatavento.vercel.app/share.jpg" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
       </head>
       <body>{children}</body>
