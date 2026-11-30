@@ -97,7 +97,7 @@ export const defaultQuote = [
   "Número de convidados: ",
 ].join("\n");
 
-export const celeiroAddress = "Caveta, km 13, Travessão, Campos dos Goytacazes - RJ";
+export const celeiroAddress = "Celeiro Catavento, 9P9H+5HP, Travessão, Campos dos Goytacazes - RJ";
 
 const celeiroQuery = "Celeiro Catavento, 9P9H+5HP, Travessão, Campos dos Goytacazes - RJ";
 
