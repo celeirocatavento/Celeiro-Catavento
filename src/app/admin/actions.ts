@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { clearActivity, hasAnyAdmin, requireAdmin, safeNext, touchActivity } from "@/lib/auth";
-import { buildIcs, isIso } from "@/lib/agenda";
+import { buildIcs, isIso, reservationError, statusBlocks } from "@/lib/agenda";
 import { hashAgendaToken, newAgendaToken } from "@/lib/agenda-link";
 import { mapBlock, mapEvent, readAgenda } from "@/lib/agenda-data";
 import { siteOrigin } from "@/lib/site";
@@ -242,7 +242,7 @@ export async function adminAction(body: Record<string, unknown>) {
       })
       .select("id, nome, tipo, dia, dia_fim, convidados, valor, pago, status")
       .single();
-    if (error || !data) return { error: "Não consegui gravar a reserva." };
+    if (error || !data) return { error: reservationError(error?.code, "Não consegui gravar a reserva.") };
     return { ...done(), event: mapEvent(data) };
   }
 
@@ -283,7 +283,7 @@ export async function adminAction(body: Record<string, unknown>) {
       .eq("id", id)
       .select("id, nome, tipo, dia, dia_fim, convidados, valor, pago, status")
       .single();
-    if (error || !data) return { error: "Não consegui atualizar a reserva." };
+    if (error || !data) return { error: reservationError(error?.code, "Não consegui atualizar a reserva.") };
     return { ...done(), event: mapEvent(data) };
   }
 
@@ -301,7 +301,7 @@ export async function adminAction(body: Record<string, unknown>) {
       }
     }
     const { data, error } = await db.from("reservas").update({ status }).eq("id", id).select("id");
-    if (error || !data?.length) return { error: "Reserva não encontrada." };
+    if (error || !data?.length) return { error: reservationError(error?.code, "Reserva não encontrada.") };
     return done();
   }
 
@@ -525,6 +525,7 @@ async function rangeTaken(
     .neq("status", "canc");
   const event = (reservas || []).find((row) => {
     if (ignoreId && row.id === ignoreId) return false;
+    if (!statusBlocks(String(row.status))) return false;
     const dia = String(row.dia).slice(0, 10);
     const fim = String(row.dia_fim || row.dia).slice(0, 10);
     return dia <= end && fim >= start;

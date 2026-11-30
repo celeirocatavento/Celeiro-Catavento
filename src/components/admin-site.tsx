@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
 import { adminAction } from "@/app/admin/actions";
+import { addMonths } from "@/lib/agenda";
 import { PlaceMap } from "@/components/place-map";
 import { reportSave } from "@/lib/save-status";
 
@@ -685,13 +686,7 @@ function Fotos({
 }
 
 function Chart({ events, expenses }: { events: Evento[]; expenses: Despesa[] }) {
-  const months: string[] = [];
-  for (let index = 5; index >= 0; index -= 1) {
-    const date = new Date();
-    date.setDate(1);
-    date.setMonth(date.getMonth() - index);
-    months.push(`${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`);
-  }
+  const months = [5, 4, 3, 2, 1, 0].map((index) => addMonths(todayIso(), -index).slice(0, 7));
   const received = months.map((key) =>
     sum(events.filter((event) => event.d.slice(0, 7) === key).map((event) => event.pago)),
   );

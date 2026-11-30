@@ -34,33 +34,33 @@ export function isIso(value: string) {
 
 export function parseIso(value: string) {
   const [year, month, day] = value.split("-").map(Number);
-  return new Date(year, month - 1, day);
+  return new Date(Date.UTC(year, month - 1, day));
 }
 
 export function toIso(date: Date) {
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${date.getFullYear()}-${month}-${day}`;
+  const month = String(date.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(date.getUTCDate()).padStart(2, "0");
+  return `${date.getUTCFullYear()}-${month}-${day}`;
 }
 
 export function addDays(iso: string, amount: number) {
   const date = parseIso(iso);
-  date.setDate(date.getDate() + amount);
+  date.setUTCDate(date.getUTCDate() + amount);
   return toIso(date);
 }
 
 export function addMonths(iso: string, amount: number) {
   const date = parseIso(iso);
-  const day = date.getDate();
-  date.setDate(1);
-  date.setMonth(date.getMonth() + amount);
-  const last = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
-  date.setDate(Math.min(day, last));
+  const day = date.getUTCDate();
+  date.setUTCDate(1);
+  date.setUTCMonth(date.getUTCMonth() + amount);
+  const last = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate();
+  date.setUTCDate(Math.min(day, last));
   return toIso(date);
 }
 
 export function weekday(iso: string) {
-  return parseIso(iso).getDay();
+  return parseIso(iso).getUTCDay();
 }
 
 export function startOfWeek(iso: string) {
@@ -77,9 +77,18 @@ export function startOfMonth(iso: string) {
 
 export function endOfMonth(iso: string) {
   const date = parseIso(startOfMonth(iso));
-  date.setMonth(date.getMonth() + 1);
-  date.setDate(0);
+  date.setUTCMonth(date.getUTCMonth() + 1);
+  date.setUTCDate(0);
   return toIso(date);
+}
+
+export function statusBlocks(status: string) {
+  return status === "pre" || status === "conf" || status === "real";
+}
+
+export function reservationError(code: string | undefined, fallback: string) {
+  if (code === "23P01") return "Data já reservada";
+  return fallback;
 }
 
 export function eventEnd(event: Pick<Evento, "d" | "fim">) {
@@ -97,7 +106,7 @@ export function shiftRange(start: string, end: string, target: string) {
 
 export function monthTitle(iso: string) {
   const date = parseIso(iso);
-  return `${MONTHS[date.getMonth()]} de ${date.getFullYear()}`;
+  return `${MONTHS[date.getUTCMonth()]} de ${date.getUTCFullYear()}`;
 }
 
 export function weekTitle(iso: string) {
@@ -108,7 +117,7 @@ export function weekTitle(iso: string) {
   }
   const left = parseIso(start);
   const right = parseIso(end);
-  return `${left.getDate()} de ${MONTHS[left.getMonth()]} – ${right.getDate()} de ${MONTHS[right.getMonth()]} de ${right.getFullYear()}`;
+  return `${left.getUTCDate()} de ${MONTHS[left.getUTCMonth()]} – ${right.getUTCDate()} de ${MONTHS[right.getUTCMonth()]} de ${right.getUTCFullYear()}`;
 }
 
 export function periodTitle(view: AgendaView, iso: string) {
@@ -118,7 +127,7 @@ export function periodTitle(view: AgendaView, iso: string) {
 
 export function longDay(iso: string) {
   const date = parseIso(iso);
-  return `${WEEKDAYS[date.getDay()]}, ${date.getDate()} de ${MONTHS[date.getMonth()]} de ${date.getFullYear()}`;
+  return `${WEEKDAYS[date.getUTCDay()]}, ${date.getUTCDate()} de ${MONTHS[date.getUTCMonth()]} de ${date.getUTCFullYear()}`;
 }
 
 export function monthWeeks(iso: string) {
@@ -281,7 +290,7 @@ export function easter(year: number) {
   const m = Math.floor((a + 11 * h + 22 * l) / 451);
   const month = Math.floor((h + l - 7 * m + 114) / 31);
   const day = ((h + l - 7 * m + 114) % 31) + 1;
-  return toIso(new Date(year, month - 1, day));
+  return toIso(new Date(Date.UTC(year, month - 1, day)));
 }
 
 const FIXED: [string, string][] = [
