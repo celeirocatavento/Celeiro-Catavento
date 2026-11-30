@@ -68,11 +68,6 @@ export function PublicSite({
 
   return (
     <>
-      <div className="top">
-        <span className="brand">
-          <LogoMark />
-        </span>
-      </div>
       <section className={fotos.length ? "hero hb" : "hero"}>
         {fotos.length ? (
           <div className="hbg">
@@ -86,7 +81,10 @@ export function PublicSite({
             ))}
           </div>
         ) : null}
-        <div>
+        <div className="hero-brand">
+          <LogoMark />
+        </div>
+        <div className="hero-copy">
           <h1>Seu evento dentro de um celeiro de verdade.</h1>
           <p>Casamentos, aniversários e encontros de família em um celeiro de madeira cercado de pasto.</p>
           <a className="btn" href="#local">
