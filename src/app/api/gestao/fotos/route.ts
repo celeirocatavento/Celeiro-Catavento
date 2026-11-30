@@ -5,6 +5,7 @@ import type { NextRequest } from "next/server";
 
 import { json, openRequest, sameOrigin } from "@/lib/api-guard";
 import { readAdmin } from "@/lib/auth";
+import { safePhoto } from "@/lib/image-safe";
 import { clip } from "@/lib/model";
 import { fotoDir, fotoPath } from "@/lib/store";
 import { usesSupabase, writeFotoBytes } from "@/lib/supabase/storage";
@@ -21,10 +22,7 @@ export async function POST(request: NextRequest) {
   const key = clip(form?.get("key"), 180);
   if (!isUpload(file)) return json({ error: "Arquivo inválido." }, 400);
   const name = "name" in file && typeof file.name === "string" ? file.name : "foto.jpg";
-  if (!file.type.startsWith("image/") && !/\.(jpe?g|png|webp|gif|avif|heic|heif)$/i.test(name)) {
-    return json({ error: "Tipo de arquivo não aceito." }, 400);
-  }
-  if (file.size > 8_000_000) return json({ error: "Arquivo grande demais." }, 400);
+  if (file.size > 4_000_000) return json({ error: "Arquivo grande demais." }, 400);
 
   if (key) {
     const { data: existing } = await session.supabase.from("fotos").select("id").eq("chave", key).maybeSingle();
@@ -33,9 +31,8 @@ export async function POST(request: NextRequest) {
 
   const id = randomUUID();
   try {
-    const bytes = Buffer.from(await file.arrayBuffer());
-    const type = file.type.startsWith("image/") ? file.type : "image/jpeg";
-    if (usesSupabase()) await writeFotoBytes(id, bytes, type);
+    const bytes = await safePhoto(Buffer.from(await file.arrayBuffer()));
+    if (usesSupabase()) await writeFotoBytes(id, bytes, "image/jpeg");
     else {
       await mkdir(fotoDir, { recursive: true });
       await writeFile(fotoPath(id), bytes);
@@ -53,8 +50,11 @@ export async function POST(request: NextRequest) {
     if (error) return json({ error: "Não consegui registrar a foto." }, 500);
     return json({ id });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Não consegui guardar a foto.";
-    return json({ error: message.replace(/eyJ[\w.-]+/g, "").slice(0, 180) }, 500);
+    const message = error instanceof Error ? error.message : "";
+    if (message === "Arquivo grande demais." || message === "Tipo de arquivo não aceito." || message === "A imagem é grande demais.") {
+      return json({ error: message }, 400);
+    }
+    return json({ error: "Não consegui guardar a foto." }, 500);
   }
 }
 
