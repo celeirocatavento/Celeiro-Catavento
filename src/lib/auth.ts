@@ -4,14 +4,12 @@ import { redirect } from "next/navigation";
 
 import { ACTIVITY_COOKIE, activityCookieOptions, activityFresh, sealActivity } from "@/lib/activity";
 import { safeNext } from "@/lib/safe-next";
-import { ensureSchema } from "@/lib/supabase/migrate";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 
 export { safeNext };
 
 export async function hasAnyAdmin() {
-  await ensureSchema();
   const service = createServiceClient();
   if (!service) return false;
   const { count, error } = await service.from("admins").select("user_id", { count: "exact", head: true });
@@ -22,7 +20,6 @@ export async function hasAnyAdmin() {
 
 export async function readSession() {
   await connection();
-  await ensureSchema();
   const supabase = await createClient();
   if (!supabase) return { supabase: null, user: null, admin: false };
   const { data } = await supabase.auth.getUser();

@@ -1,5 +1,8 @@
 import "server-only";
 
+// Não chame isto no pedido da página. O esquema entra pela CLI do Supabase,
+// com os arquivos de supabase/migrations, e não com a conexão de produção do app.
+
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
