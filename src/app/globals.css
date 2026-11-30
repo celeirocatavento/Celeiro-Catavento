@@ -131,7 +131,7 @@ textarea { min-height: 8.5rem; resize: vertical; line-height: 1.45; }
 .pw { position: relative; display: block; }
 .pw input { padding-right: 5.4rem; }
 .pw-btn { position: absolute; right: 0.35rem; top: 50%; transform: translateY(-50%); width: auto; border: 0; background: none; color: var(--red); font: 600 0.82rem var(--font-karla), sans-serif; cursor: pointer; padding: 0.25rem 0.35rem; }
-footer { padding: 1.5rem 0 5rem; color: var(--muted); border-top: 1px solid var(--line); font-size: 0.92rem; }
+footer { padding: 1.5rem 0 9rem; color: var(--muted); border-top: 1px solid var(--line); font-size: 0.92rem; }
 
 .barn .w { fill: var(--red); }
 .barn .p { stroke: rgba(0, 0, 0, 0.22); stroke-width: 2; }
@@ -313,7 +313,9 @@ svg.c text { fill: var(--muted); font-size: 11px; }
 .ca { fill: var(--ok); }
 .cb { fill: var(--red); }
 
-.fab { position: fixed; right: max(1rem, env(safe-area-inset-right, 0px)); bottom: max(1rem, env(safe-area-inset-bottom, 0px)); z-index: 50; display: flex; align-items: center; gap: 0.5rem; background: #0b7a4b; color: #fff; padding: 0.8rem 1.15rem; border-radius: 99px; font: 600 1rem var(--font-karla), system-ui, sans-serif; text-decoration: none; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3); }
+.contact-fabs { position: fixed; right: max(1rem, env(safe-area-inset-right, 0px)); bottom: max(1rem, env(safe-area-inset-bottom, 0px)); z-index: 50; display: flex; flex-direction: column; align-items: flex-end; gap: 0.65rem; }
+.fab { display: flex; align-items: center; gap: 0.5rem; background: #0b7a4b; color: #fff; padding: 0.8rem 1.15rem; border-radius: 99px; font: 600 1rem var(--font-karla), system-ui, sans-serif; text-decoration: none; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3); }
+.fab.ig { background: linear-gradient(135deg, #f9ce34 0%, #ee2a7b 55%, #6228d7 100%); }
 .fab:hover { filter: brightness(1.12); }
 
 .rv { opacity: 0; transform: translateY(32px); transition: opacity 0.8s ease, transform 0.8s ease; }

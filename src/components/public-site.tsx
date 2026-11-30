@@ -128,19 +128,35 @@ export function PublicSite({
           {note ? <p className="leg note">{note}</p> : null}
         </div>
       </div>
-      <a
-        className="fab"
-        href={link || "#local"}
-        target={link ? "_blank" : undefined}
-        rel={link ? "noopener" : undefined}
-        aria-label="Pedir orçamento pelo WhatsApp"
-        onClick={ask}
-      >
-        <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
-          <path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" />
-        </svg>
-        <span>Pedir orçamento</span>
-      </a>
+      <div className="contact-fabs">
+        <a
+          className="fab ig"
+          href="https://www.instagram.com/celeiro.catavento/"
+          target="_blank"
+          rel="noopener"
+          aria-label="Instagram do Celeiro Catavento"
+        >
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" strokeWidth="2" />
+            <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" strokeWidth="2" />
+            <circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" />
+          </svg>
+          <span>Instagram</span>
+        </a>
+        <a
+          className="fab"
+          href={link || "#local"}
+          target={link ? "_blank" : undefined}
+          rel={link ? "noopener" : undefined}
+          aria-label="Pedir orçamento pelo WhatsApp"
+          onClick={ask}
+        >
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+            <path d="M12.04 2C6.58 2 2.15 6.4 2.15 11.83c0 1.74.46 3.44 1.34 4.94L2 22l5.39-1.41a10 10 0 0 0 4.65 1.16h.01c5.46 0 9.89-4.4 9.89-9.83C21.94 6.4 17.5 2 12.04 2zm5.76 13.89c-.24.68-1.4 1.3-1.93 1.38-.49.07-1.1.1-1.78-.11-.41-.13-.94-.3-1.62-.59-2.85-1.23-4.7-4.1-4.84-4.29-.14-.19-1.15-1.53-1.15-2.92s.73-2.07 1-2.35c.24-.26.64-.38.85-.38h.61c.2 0 .46-.07.72.55.27.64.91 2.22.99 2.38.08.16.13.35.03.56-.1.21-.15.34-.3.52-.14.17-.3.37-.43.5-.14.14-.29.29-.12.56.16.27.73 1.2 1.56 1.95 1.08.96 1.98 1.26 2.26 1.4.28.14.44.12.61-.07.16-.19.7-.82.89-1.1.19-.28.38-.23.64-.14.26.09 1.64.77 1.92.91.28.14.47.21.54.33.07.12.07.68-.17 1.36z" />
+          </svg>
+          <span>Pedir orçamento</span>
+        </a>
+      </div>
       <footer>Celeiro Catavento · Instagram @celeiro.catavento</footer>
     </>
   );
