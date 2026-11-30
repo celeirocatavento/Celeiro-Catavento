@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 
-import { InstallApp } from "@/components/install-app";
 import { LogoMark } from "@/components/logo-mark";
 import { PlaceMap } from "@/components/place-map";
 import { celeiroAddress, isWhatsapp, quoteMessage } from "@/lib/model";
@@ -55,6 +54,7 @@ export function PublicSite({
     if (fotos.length > 1 && !reduced) {
       timer = window.setInterval(() => setSlide((current) => (current + 1) % fotos.length), 5500);
     }
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
     return () => {
       window.removeEventListener("scroll", onScroll);
       window.clearInterval(timer);
@@ -88,12 +88,9 @@ export function PublicSite({
         <div className="hero-copy">
           <h1>Seu evento dentro de um celeiro de verdade.</h1>
           <p>Casamentos, aniversários e encontros de família em um celeiro de madeira cercado de pasto.</p>
-          <div className="hero-actions">
-            <a className="btn" href="#local">
-              Como chegar
-            </a>
-            <InstallApp />
-          </div>
+          <a className="btn" href="#local">
+            Como chegar
+          </a>
         </div>
         {fotos.length ? null : <Barn />}
       </section>
