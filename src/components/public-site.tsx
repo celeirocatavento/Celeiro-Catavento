@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 
 import { LogoMark } from "@/components/logo-mark";
-import { celeiroAddress, isWhatsapp, mapEmbed, mapLink, quoteMessage } from "@/lib/model";
+import { PlaceMap } from "@/components/place-map";
+import { celeiroAddress, isWhatsapp, quoteMessage } from "@/lib/model";
 
 export type PublicFoto = { id: string; t: string };
 
@@ -19,8 +20,6 @@ export function PublicSite({
   const [note, setNote] = useState("");
   const [slide, setSlide] = useState(0);
   const text = quoteMessage("", mensagem);
-  const directions = mapLink("", "");
-  const embed = mapEmbed("", "");
   const link = isWhatsapp(whatsapp)
     ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(text)}`
     : "";
@@ -126,20 +125,7 @@ export function PublicSite({
               recebê-lo!
             </p>
             <p className="m">{celeiroAddress}</p>
-            <div className="maplink">
-              <iframe
-                className="mapframe"
-                title="Mapa do Celeiro Catavento"
-                src={embed}
-                loading="lazy"
-                tabIndex={-1}
-                referrerPolicy="no-referrer-when-downgrade"
-              />
-              <a className="maphit" href={directions} target="_blank" rel="noopener" aria-label="Abrir o Celeiro Catavento no Google Maps" />
-            </div>
-            <a className="lk" href={directions} target="_blank" rel="noopener">
-              Abrir no Google Maps
-            </a>
+            <PlaceMap />
           </div>
           {note ? <p className="leg note">{note}</p> : null}
         </div>

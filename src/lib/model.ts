@@ -101,6 +101,9 @@ export const celeiroAddress = "Caveta, km 13, Travessão, Campos dos Goytacazes 
 
 const celeiroQuery = "Celeiro Catavento, 9P9H+5HP, Travessão, Campos dos Goytacazes - RJ";
 
+export const celeiroMapEmbed =
+  "https://www.google.com/maps/embed?origin=mfe&pb=!1m12!1m8!1m3!1d7417.6344762452782!2d-41.27105!3d-21.63204!3m2!1i1024!2i768!4f13.1!2m1!1sCeleiro+Catavento,+9P9H%2B5HP,+Travess%C3%A3o,+Campos+dos+Goytacazes+-+RJ!6i16!3m1!1spt-BR!5m1!1spt-BR";
+
 export function mapLink(address: string, link: string) {
   const saved = safeMapLink(link);
   if (saved) return saved;
@@ -111,9 +114,12 @@ export function mapLink(address: string, link: string) {
 export function mapEmbed(address: string, link: string) {
   const saved = safeMapLink(link);
   if (saved && (saved.includes("output=embed") || saved.includes("/maps/embed"))) return saved;
-  const fromLink = saved ? embedQuery(saved) : "";
-  const query = fromLink || address.trim() || celeiroQuery;
-  return `https://www.google.com/maps?hl=pt-BR&q=${encodeURIComponent(query)}&z=17&output=embed`;
+  if (address.trim() || saved) {
+    const fromLink = saved ? embedQuery(saved) : "";
+    const query = fromLink || address.trim();
+    return `https://maps.google.com/maps?hl=pt-BR&q=${encodeURIComponent(query)}&z=16&output=embed`;
+  }
+  return celeiroMapEmbed;
 }
 
 function embedQuery(link: string) {

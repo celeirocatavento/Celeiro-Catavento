@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
 import { adminAction } from "@/app/admin/actions";
+import { PlaceMap } from "@/components/place-map";
 import { reportSave } from "@/lib/save-status";
 
 import {
@@ -12,8 +13,6 @@ import {
   TIPOS,
   celeiroAddress,
   defaultQuote,
-  mapEmbed,
-  mapLink,
   money,
   showDay,
   todayIso,
@@ -118,25 +117,11 @@ export function AdminSite({
 }
 
 function Localizacao() {
-  const directions = mapLink("", "");
-  const embed = mapEmbed("", "");
   return (
     <>
       <h2>Localização</h2>
       <p className="m">{celeiroAddress}</p>
-      <iframe
-        className="mapframe live"
-        title="Mapa do Celeiro Catavento"
-        src={embed}
-        loading="lazy"
-        referrerPolicy="no-referrer-when-downgrade"
-        allowFullScreen
-      />
-      <p>
-        <a className="lk" href={directions} target="_blank" rel="noopener">
-          Abrir no Google Maps
-        </a>
-      </p>
+      <PlaceMap />
     </>
   );
 }

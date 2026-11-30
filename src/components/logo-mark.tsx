@@ -1,42 +1,62 @@
 const blades = Array.from({ length: 16 }, (_, index) => index * 22.5);
+const siding = [
+  [94, 80],
+  [108, 66],
+  [122, 56],
+  [136, 48],
+  [156, 48],
+  [170, 58],
+  [184, 68],
+];
 
 export function LogoMark() {
   return (
-    <svg className="logo-mark" viewBox="0 0 220 128" aria-hidden>
-      <rect width="220" height="128" rx="18" fill="#82542A" />
-      <g fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M20 102 A 52 52 0 0 1 72 30" />
-        <path d="M46 108 V74 H30 L54 48 L72 32 L90 24 L108 32 L126 48 L150 74 H134 V108" />
-        <rect x="108" y="50" width="13" height="12" />
-        <path d="M108 50 L121 62 M121 50 L108 62" />
-        <rect x="68" y="76" width="22" height="32" />
-        <rect x="90" y="76" width="22" height="32" />
-        <path d="M68 76 L90 108 M90 76 L68 108 M90 76 L112 108 M112 76 L90 108" />
-        <path d="M16 110 H204" />
+    <svg className="logo-mark" viewBox="0 0 320 176" aria-hidden>
+      <rect width="320" height="176" rx="18" fill="#82552B" />
+      <path d="M22 154 H298" stroke="#fff" strokeWidth="3.2" strokeLinecap="round" />
+      <path d="M38 150 C 24 74, 70 22, 156 30" fill="none" stroke="#fff" strokeWidth="5.2" strokeLinecap="round" />
+      <path fill="#fff" d="M70 104 L104 68 L146 40 L188 68 L222 104 L208 104 L208 154 L84 154 L84 104 Z" />
+      <g stroke="#82552B" strokeWidth="2.3" strokeLinecap="round">
+        {siding.map(([x, y]) => (
+          <line key={x} x1={x} y1={y} x2={x} y2="154" />
+        ))}
       </g>
-      <g fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M158 58 L144 110 M176 58 L190 110" />
-        <path d="M150 76 H184 M146 92 H188" />
-        <path d="M150 76 L176 92 M184 76 L158 92" />
+      <rect x="98" y="112" width="38" height="42" fill="#82552B" />
+      <rect x="146" y="112" width="38" height="42" fill="#82552B" />
+      <g fill="none" stroke="#fff" strokeWidth="2.3" strokeLinejoin="round">
+        <rect x="100" y="114" width="34" height="38" />
+        <rect x="148" y="114" width="34" height="38" />
+        <path d="M100 114 L134 152 M134 114 L100 152 M148 114 L182 152 M182 114 L148 152" />
       </g>
-      <g transform="translate(167 46)">
-        <path d="M-7 -5 L-24 0 L-7 5 Z" fill="#fff" />
+      <rect x="134" y="70" width="24" height="20" fill="#82552B" />
+      <g fill="none" stroke="#fff" strokeWidth="2.1">
+        <rect x="134" y="70" width="24" height="20" />
+        <path d="M134 70 L158 90 M158 70 L134 90" />
+      </g>
+      <g fill="none" stroke="#fff" strokeWidth="2.7" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M252 80 L232 154 M272 80 L292 154" />
+        <path d="M238 106 H286 M234 128 H290" />
+        <path d="M238 106 L290 128 M286 106 L234 128" />
+      </g>
+      <path d="M248 66 L220 58 L218 76 L248 72 Z" fill="#fff" />
+      <g transform="translate(262 62)">
         <g className="mill">
           {blades.map((angle) => (
             <line
               key={angle}
               x1="0"
-              y1="7"
+              y1="8"
               x2="0"
-              y2="23"
+              y2="27"
               stroke="#fff"
-              strokeWidth="2.6"
+              strokeWidth="2.8"
               strokeLinecap="round"
               transform={`rotate(${angle})`}
             />
           ))}
+          <circle r="8.5" fill="none" stroke="#fff" strokeWidth="2" />
         </g>
-        <circle r="5.4" fill="#82542A" stroke="#fff" strokeWidth="2.1" />
+        <circle r="4.4" fill="#82552B" stroke="#fff" strokeWidth="2.1" />
       </g>
     </svg>
   );

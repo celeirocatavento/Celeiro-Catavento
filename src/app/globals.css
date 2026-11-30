@@ -65,7 +65,7 @@ button, input, select { font: inherit; color: inherit; }
 @media (max-width: 640px) { .top { flex-direction: row; align-items: center; justify-content: flex-start; } }
 .top b { font-family: var(--font-alfa), Georgia, serif; font-weight: 400; color: var(--red); font-size: 1.15rem; }
 .brand { display: inline-flex; align-items: center; justify-content: flex-start; gap: 0.55rem; min-width: 0; margin-right: auto; text-align: left; }
-.logo-mark { flex: none; display: block; height: 2.65rem; width: auto; }
+.logo-mark { flex: none; display: block; height: 2.9rem; width: auto; }
 .logo-mark .mill { transform-box: fill-box; transform-origin: center; animation: mill-spin 6.5s linear infinite; }
 @keyframes mill-spin { to { transform: rotate(360deg); } }
 .lk { background: none; border: 0; font: 600 0.95rem inherit; font-family: inherit; color: var(--ink); border-bottom: 2px solid var(--red); cursor: pointer; padding: 0; }
@@ -94,7 +94,6 @@ h2 { font-size: clamp(1.6rem, 4.5vw, 2.3rem); margin-bottom: 1.2rem; }
 .maplink { position: relative; display: block; width: min(100%, 760px); margin: 0.4rem 0 0.9rem; }
 .mapframe { display: block; width: 100%; height: 320px; border: 0; border-radius: 8px; background: var(--surface); pointer-events: none; }
 .mapframe.live { pointer-events: auto; margin: 0.4rem 0 0.9rem; }
-.maphit { position: absolute; inset: 0; border-radius: 8px; color: transparent; font-size: 0; }
 @media (min-width: 800px) { .mapframe { height: 420px; } }
 .two .cal { max-width: 620px; }
 .cal { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 0.8rem; }
