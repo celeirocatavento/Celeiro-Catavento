@@ -65,9 +65,10 @@ button, input, select { font: inherit; color: inherit; }
 @media (max-width: 640px) { .top { flex-direction: row; align-items: center; justify-content: flex-start; } }
 .top b { font-family: var(--font-alfa), Georgia, serif; font-weight: 400; color: var(--red); font-size: 1.15rem; }
 .brand { display: inline-flex; align-items: center; justify-content: flex-start; gap: 0.55rem; min-width: 0; margin-right: auto; text-align: left; }
-.logo-mark { flex: none; display: block; height: 2.9rem; width: auto; }
-.logo-mark .mill { transform-box: fill-box; transform-origin: center; animation: mill-spin 6.5s linear infinite; }
-@keyframes mill-spin { to { transform: rotate(360deg); } }
+.logo-mark { flex: none; display: block; height: 11rem; width: auto; max-width: 100%; }
+.brand.login-brand { display: flex; margin: 0 0 0.8rem; }
+.brand.login-brand .logo-mark { height: auto; width: min(100%, 22rem); }
+@media (max-width: 640px) { .brand .logo-mark { height: 8.75rem; } }
 .lk { background: none; border: 0; font: 600 0.95rem inherit; font-family: inherit; color: var(--ink); border-bottom: 2px solid var(--red); cursor: pointer; padding: 0; }
 
 .hero { display: grid; gap: 2rem; align-items: center; justify-items: start; text-align: left; padding: 1.5rem 0 1.25rem; }
@@ -149,23 +150,16 @@ footer { padding: 1.5rem 0 5rem; color: var(--muted); border-top: 1px solid var(
   padding-bottom: 0.45rem;
 }
 .admin-brand { display: flex; align-items: center; gap: 0.4rem; min-width: 0; flex: 1 1 auto; }
-.admin-brand b {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  min-width: 0;
-  font-family: var(--font-alfa), Georgia, serif;
-  font-weight: 400;
-  color: var(--red);
-  font-size: clamp(0.7rem, 3.1vw, 1.05rem);
-  line-height: 1.05;
+.admin-brand-role {
+  font-family: var(--font-karla), sans-serif;
+  font-weight: 600;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
 }
-.admin-brand-name, .admin-brand-role { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-@media (min-width: 720px) {
-  .admin-brand b { flex-direction: row; align-items: baseline; gap: 0.35rem; }
-  .admin-brand-role::before { content: "· "; }
-}
-.admin-brand .logo-mark { height: 2.35rem; }
+.admin-brand .logo-mark { height: 6.4rem; }
+@media (max-width: 719px) { .admin-brand .logo-mark { height: 5.35rem; } }
 .admin-status {
   margin: 0;
   flex: 0 1 auto;
@@ -330,7 +324,7 @@ svg.c text { fill: var(--muted); font-size: 11px; }
 @media (prefers-reduced-motion: reduce) {
   .rv { opacity: 1; transform: none; transition: none; }
   .hbg img, .hbg img.on { transition: none; animation: none; }
-  .trk, .upload-track.prep i, .logo-mark .mill { animation: none; }
+  .trk, .upload-track.prep i { animation: none; }
   .mq { overflow-x: auto; }
 }
 .gal { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0.75rem; }

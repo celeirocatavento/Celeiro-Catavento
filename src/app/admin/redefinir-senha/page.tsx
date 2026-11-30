@@ -11,11 +11,8 @@ export default async function ResetPage() {
   return (
     <main className="wrap" style={{ padding: "3rem 1.25rem" }}>
       <div className="card" style={{ maxWidth: 460, margin: "0 auto" }}>
-        <span className="brand">
+        <span className="brand login-brand">
           <LogoMark />
-          <b style={{ fontFamily: "var(--font-alfa), Georgia, serif", fontWeight: 400, color: "var(--red)", fontSize: "1.35rem" }}>
-            Celeiro Catavento
-          </b>
         </span>
         <ResetForm ready={ready} />
       </div>

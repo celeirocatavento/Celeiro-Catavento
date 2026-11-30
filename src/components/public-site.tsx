@@ -71,7 +71,6 @@ export function PublicSite({
       <div className="top">
         <span className="brand">
           <LogoMark />
-          <b>Celeiro Catavento</b>
         </span>
       </div>
       <section className={fotos.length ? "hero hb" : "hero"}>

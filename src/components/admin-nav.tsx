@@ -97,10 +97,7 @@ export function AdminChrome({ dock = true }: { dock?: boolean }) {
         <div className="wrap admin-head-row">
           <div className="admin-brand">
             <LogoMark />
-            <b>
-              <span className="admin-brand-name">Celeiro Catavento</span>
-              <span className="admin-brand-role">Gestão</span>
-            </b>
+            <b className="admin-brand-role">Gestão</b>
           </div>
           <p id="st" className="admin-status" aria-live="polite">
             {status}
