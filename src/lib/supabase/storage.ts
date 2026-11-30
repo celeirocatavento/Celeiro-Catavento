@@ -2,8 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { serviceSupabaseEnv } from "@/lib/supabase/env";
-import { createServiceClient } from "@/lib/supabase/service";
+import { createServiceClient, serviceSupabaseEnv } from "@/lib/supabase/service";
 
 const bucket = "fotos";
 

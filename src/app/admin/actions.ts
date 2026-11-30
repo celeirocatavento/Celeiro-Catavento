@@ -39,32 +39,13 @@ export async function signIn(_prev: { error: string }, formData: FormData) {
   const password = String(formData.get("password") || "");
   const direct = loginEmail(typed);
   if (!direct || !password) return { error: "Usuário ou senha incorretos" };
-  let { error } = await supabase.auth.signInWithPassword({ email: direct, password });
-  if (error && !typed.includes("@")) {
-    const found = await emailForUsername(typed);
-    if (found && found !== direct) {
-      ({ error } = await supabase.auth.signInWithPassword({ email: found, password }));
-    }
-  }
+  const { error } = await supabase.auth.signInWithPassword({ email: direct, password });
   if (error) {
     if (error.status === 429) return { error: "Muitas tentativas. Tente de novo em instantes." };
     return { error: "Usuário ou senha incorretos" };
   }
   await touchActivity();
   redirect(safeNext(String(formData.get("next") || "")));
-}
-
-async function emailForUsername(value: string) {
-  const service = createServiceClient();
-  if (!service) return "";
-  const want = value.trim().toLowerCase();
-  const { data } = await service.auth.admin.listUsers({ page: 1, perPage: 200 });
-  const found = data.users.find((user) => {
-    const meta = user.user_metadata ?? {};
-    const names = [meta.usuario, meta.username, user.email?.split("@")[0]];
-    return names.some((name) => String(name || "").toLowerCase() === want);
-  });
-  return found?.email || "";
 }
 
 export async function createFirstAdmin(_prev: { error: string }, formData: FormData) {
@@ -149,7 +130,7 @@ export async function signOut() {
 export async function sendReset(usuario: string) {
   const supabase = await createClient();
   if (!supabase) return { error: "A gestão ainda não está ligada ao Supabase." };
-  const email = loginEmail(usuario) || (await emailForUsername(usuario));
+  const email = loginEmail(usuario);
   if (!email) return { error: "Não foi possível enviar o e-mail agora." };
   const redirectTo = `${siteOrigin()}/admin/auth/callback`;
   const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
