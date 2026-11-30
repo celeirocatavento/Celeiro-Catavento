@@ -344,3 +344,23 @@ export function buildIcs(events: Evento[]) {
   lines.push("END:VCALENDAR");
   return `${lines.join("\r\n")}\r\n`;
 }
+
+export function buildBusyIcs(ranges: { dia: string; dia_fim: string | null }[]) {
+  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Celeiro Catavento//Agenda//PT", "CALSCALE:GREGORIAN"];
+  ranges.forEach((range, index) => {
+    const start = String(range.dia).slice(0, 10);
+    const end = addDays(String(range.dia_fim || range.dia).slice(0, 10), 1).replace(/-/g, "");
+    lines.push(
+      "BEGIN:VEVENT",
+      `UID:ocupado-${start}-${index}@celeirocatavento`,
+      `DTSTAMP:${stamp}`,
+      `DTSTART;VALUE=DATE:${start.replace(/-/g, "")}`,
+      `DTEND;VALUE=DATE:${end}`,
+      "SUMMARY:Ocupado",
+      "END:VEVENT",
+    );
+  });
+  lines.push("END:VCALENDAR");
+  return `${lines.join("\r\n")}\r\n`;
+}

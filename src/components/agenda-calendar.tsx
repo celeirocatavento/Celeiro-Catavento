@@ -532,10 +532,20 @@ export function AgendaCalendar({
     setFeed(result.url);
     try {
       await navigator.clipboard.writeText(result.url);
-      setNotice("Link da agenda copiado.");
+      setNotice("Link da agenda copiado. Ele vale por um ano.");
     } catch {
       setNotice("Link da agenda pronto para copiar.");
     }
+  }
+
+  async function revokeFeed() {
+    const result = await adminAction({ action: "revoke-agenda" });
+    if (failed(result)) {
+      setNotice(messageOf(result));
+      return;
+    }
+    setFeed("");
+    setNotice("Link da agenda revogado.");
   }
 
   function onGridKey(event: KeyEvt<HTMLDivElement>) {
@@ -602,6 +612,9 @@ export function AgendaCalendar({
           </button>
           <button className="btn s" type="button" onClick={() => void copyFeed()}>
             Link da agenda
+          </button>
+          <button className="btn s" type="button" onClick={() => void revokeFeed()}>
+            Revogar link
           </button>
           <button className="btn s" type="button" onClick={() => window.print()}>
             Imprimir

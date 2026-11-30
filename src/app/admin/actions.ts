@@ -1,12 +1,11 @@
 "use server";
 
-import { randomBytes } from "node:crypto";
-
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { clearActivity, hasAnyAdmin, requireAdmin, safeNext, touchActivity } from "@/lib/auth";
 import { buildIcs, isIso } from "@/lib/agenda";
+import { hashAgendaToken, newAgendaToken } from "@/lib/agenda-link";
 import { mapBlock, mapEvent, readAgenda } from "@/lib/agenda-data";
 import { siteOrigin } from "@/lib/site";
 import {
@@ -400,14 +399,38 @@ export async function adminAction(body: Record<string, unknown>) {
   }
 
   if (action === "agenda-feed") {
-    const { data: site } = await db.from("site").select("agenda_token").eq("id", 1).maybeSingle();
-    let token = typeof site?.agenda_token === "string" ? site.agenda_token : "";
-    if (!token) {
-      token = randomBytes(24).toString("hex");
-      const { error } = await db.from("site").upsert({ id: 1, agenda_token: token });
-      if (error) return { error: "Não consegui criar o link da agenda." };
-    }
+    const { data: site } = await db
+      .from("site")
+      .select("agenda_token_hash, agenda_token_expires_at, agenda_token_revoked_at")
+      .eq("id", 1)
+      .maybeSingle();
+    const hash = typeof site?.agenda_token_hash === "string" ? site.agenda_token_hash : "";
+    const revoked = Boolean(site?.agenda_token_revoked_at);
+    const expires = site?.agenda_token_expires_at ? new Date(String(site.agenda_token_expires_at)).getTime() : 0;
+    const active = hash && !revoked && (!expires || expires > Date.now());
+    if (active) return { error: "Já existe um link ativo. Revogue para gerar outro." };
+    const token = newAgendaToken();
+    const expiresAt = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString();
+    const { error } = await db
+      .from("site")
+      .update({
+        agenda_token: "",
+        agenda_token_hash: hashAgendaToken(token),
+        agenda_token_expires_at: expiresAt,
+        agenda_token_revoked_at: null,
+      })
+      .eq("id", 1);
+    if (error) return { error: "Não consegui criar o link da agenda." };
     return { url: `${siteOrigin()}/api/agenda/${token}` };
+  }
+
+  if (action === "revoke-agenda") {
+    const { error } = await db
+      .from("site")
+      .update({ agenda_token: "", agenda_token_hash: "", agenda_token_revoked_at: new Date().toISOString() })
+      .eq("id", 1);
+    if (error) return { error: "Não consegui revogar o link da agenda." };
+    return done();
   }
 
   if (action === "publish") {
