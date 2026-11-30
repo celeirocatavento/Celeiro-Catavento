@@ -6,6 +6,7 @@ import type { NextRequest } from "next/server";
 import { json, openRequest, sameOrigin } from "@/lib/api-guard";
 import { readAdmin } from "@/lib/auth";
 import { safePhoto } from "@/lib/image-safe";
+import { localStoreAllowed } from "@/lib/local-store";
 import { clip } from "@/lib/model";
 import { fotoDir, fotoPath } from "@/lib/store";
 import { usesSupabase, writeFotoBytes } from "@/lib/supabase/storage";
@@ -33,9 +34,11 @@ export async function POST(request: NextRequest) {
   try {
     const bytes = await safePhoto(Buffer.from(await file.arrayBuffer()));
     if (usesSupabase()) await writeFotoBytes(id, bytes, "image/jpeg");
-    else {
+    else if (localStoreAllowed()) {
       await mkdir(fotoDir, { recursive: true });
       await writeFile(fotoPath(id), bytes);
+    } else {
+      return json({ error: "Não consegui guardar a foto." }, 503);
     }
     const { data: last } = await session.supabase.from("fotos").select("ordem").order("ordem", { ascending: false }).limit(1);
     const ordem = (last?.[0]?.ordem ?? -1) + 1;

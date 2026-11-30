@@ -1,3 +1,5 @@
+import "server-only";
+
 import {
   createHash,
   randomBytes,
@@ -7,6 +9,7 @@ import {
 import { mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
+import { localStoreAllowed } from "@/lib/local-store";
 import type { Despesa, Evento, Foto, Status } from "@/lib/model";
 
 export type Store = {
@@ -36,7 +39,12 @@ function empty(): Store {
   };
 }
 
+function assertLocal() {
+  if (!localStoreAllowed()) throw new Error("Armazenamento local desligado.");
+}
+
 function read(): Store {
+  assertLocal();
   if (!memory) {
     try {
       const parsed = JSON.parse(readFileSync(filePath, "utf8")) as Store;
@@ -54,6 +62,7 @@ function read(): Store {
 }
 
 function write(store: Store) {
+  assertLocal();
   memory = store;
   try {
     mkdirSync(path.dirname(filePath), { recursive: true });

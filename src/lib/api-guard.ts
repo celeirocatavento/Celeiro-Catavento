@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import type { NextRequest } from "next/server";
 
+import { localStoreAllowed } from "@/lib/local-store";
 import { readStore, sessionIsValid } from "@/lib/store";
 
 export const SESSION_COOKIE = "celeiro_session";
@@ -25,6 +26,7 @@ export function sessionToken(request: NextRequest) {
 }
 
 export async function hasSession(request: NextRequest) {
+  if (!localStoreAllowed()) return false;
   return sessionIsValid(await readStore(), sessionToken(request));
 }
 
