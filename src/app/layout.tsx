@@ -15,10 +15,37 @@ const karla = Karla({
   variable: "--font-karla",
 });
 
+const site = new URL("https://celeirocatavento.vercel.app");
+const description =
+  "Casamentos, aniversários e encontros de família em um celeiro de madeira cercado de pasto.";
+
 export const metadata: Metadata = {
+  metadataBase: site,
   title: "Celeiro Catavento – Eventos no campo",
-  description:
-    "Casamentos, aniversários e encontros de família em um celeiro de madeira cercado de pasto.",
+  description,
+  openGraph: {
+    title: "Celeiro Catavento",
+    description,
+    url: site,
+    siteName: "Celeiro Catavento",
+    locale: "pt_BR",
+    type: "website",
+    images: [
+      {
+        url: "/og.png",
+        width: 1200,
+        height: 630,
+        alt: "Logo do Celeiro Catavento",
+        type: "image/png",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Celeiro Catavento",
+    description,
+    images: ["/og.png"],
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
