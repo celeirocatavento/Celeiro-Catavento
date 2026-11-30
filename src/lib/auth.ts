@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 
-import { ACTIVITY_COOKIE, activityFresh } from "@/lib/activity";
+import { ACTIVITY_COOKIE, activityCookieOptions, activityFresh, sealActivity } from "@/lib/activity";
 import { safeNext } from "@/lib/safe-next";
 import { ensureSchema } from "@/lib/supabase/migrate";
 import { createClient } from "@/lib/supabase/server";
@@ -28,7 +28,7 @@ export async function readSession() {
   const { data } = await supabase.auth.getUser();
   const user = data.user;
   const jar = await cookies();
-  const fresh = activityFresh(jar.get(ACTIVITY_COOKIE)?.value);
+  const fresh = await activityFresh(jar.get(ACTIVITY_COOKIE)?.value);
   if (!user || !fresh) {
     if (user) await supabase.auth.signOut();
     await clearActivity();
@@ -39,14 +39,10 @@ export async function readSession() {
 }
 
 export async function touchActivity() {
+  const sealed = await sealActivity();
+  if (!sealed) return;
   const jar = await cookies();
-  jar.set(ACTIVITY_COOKIE, String(Date.now()), {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
-    secure: process.env.NODE_ENV === "production",
-    maxAge: 30 * 60,
-  });
+  jar.set(ACTIVITY_COOKIE, sealed, activityCookieOptions());
 }
 
 export async function clearActivity() {
@@ -58,9 +54,14 @@ export async function clearActivity() {
   }
 }
 
-export async function requireAdmin(nextPath = "/admin") {
+export async function readAdmin() {
   const session = await readSession();
-  if (!session.user) redirect(`/admin/login?next=${encodeURIComponent(safeNext(nextPath))}`);
-  if (!session.admin || !session.supabase) redirect("/admin/login?erro=acesso");
+  if (!session.user || !session.admin || !session.supabase) return null;
   return { supabase: session.supabase, user: session.user };
+}
+
+export async function requireAdmin(nextPath = "/admin") {
+  const session = await readAdmin();
+  if (!session) redirect(`/admin/login?next=${encodeURIComponent(safeNext(nextPath))}`);
+  return session;
 }

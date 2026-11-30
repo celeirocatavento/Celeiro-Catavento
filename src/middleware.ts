@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-import { ACTIVITY_COOKIE, activityFresh } from "@/lib/activity";
+import { ACTIVITY_COOKIE, activityCookieOptions, activityFresh, sealActivity } from "@/lib/activity";
 import { safeNext } from "@/lib/safe-next";
 import { publicSupabaseEnv } from "@/lib/supabase/env";
 
@@ -26,18 +26,13 @@ export async function middleware(request: NextRequest) {
     });
     const { data } = await supabase.auth.getUser();
     user = data.user;
-    if (user && !activityFresh(request.cookies.get(ACTIVITY_COOKIE)?.value)) {
+    const sealed = user ? await sealActivity() : "";
+    if (user && (!sealed || !(await activityFresh(request.cookies.get(ACTIVITY_COOKIE)?.value)))) {
       await supabase.auth.signOut();
       user = null;
       response.cookies.set(ACTIVITY_COOKIE, "", { path: "/", maxAge: 0 });
-    } else if (user) {
-      response.cookies.set(ACTIVITY_COOKIE, String(Date.now()), {
-        httpOnly: true,
-        sameSite: "lax",
-        path: "/",
-        secure: process.env.NODE_ENV === "production",
-        maxAge: 30 * 60,
-      });
+    } else if (user && sealed) {
+      response.cookies.set(ACTIVITY_COOKIE, sealed, activityCookieOptions());
     }
   }
 

@@ -5,7 +5,7 @@ import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { clearActivity, hasAnyAdmin, readSession, safeNext, touchActivity } from "@/lib/auth";
+import { clearActivity, hasAnyAdmin, requireAdmin, safeNext, touchActivity } from "@/lib/auth";
 import { buildIcs, isIso } from "@/lib/agenda";
 import { mapBlock, mapEvent, readAgenda } from "@/lib/agenda-data";
 import { siteOrigin } from "@/lib/site";
@@ -30,14 +30,6 @@ function done() {
   revalidatePath("/admin", "layout");
   revalidatePath("/");
   return {};
-}
-
-async function gate() {
-  const session = await readSession();
-  if (!session.user || !session.admin || !session.supabase) {
-    return { error: "Sem permissão para alterar isso." as const, supabase: null };
-  }
-  return { error: undefined, supabase: session.supabase };
 }
 
 export async function signIn(_prev: { error: string }, formData: FormData) {
@@ -106,8 +98,7 @@ export async function createFirstAdmin(_prev: { error: string }, formData: FormD
 }
 
 export async function updateAccount(_prev: { error: string; ok?: string }, formData: FormData) {
-  const session = await readSession();
-  if (!session.user || !session.admin || !session.supabase) return { error: "Entre de novo para alterar o acesso." };
+  const session = await requireAdmin("/admin/conta");
   const service = createServiceClient();
   if (!service) return { error: "A gestão ainda não está ligada ao Supabase." };
   const currentPassword = String(formData.get("senhaAtual") || "");
@@ -182,9 +173,7 @@ export async function updatePassword(_prev: { error: string }, formData: FormDat
 }
 
 export async function adminAction(body: Record<string, unknown>) {
-  const access = await gate();
-  if (!access.supabase) return { error: access.error };
-  const db = access.supabase;
+  const { supabase: db } = await requireAdmin();
   const action = body.action;
 
   if (action === "add-event") {
@@ -460,7 +449,7 @@ function isStatus(value: string): value is Status {
 }
 
 async function rangeTaken(
-  db: NonNullable<Awaited<ReturnType<typeof gate>>["supabase"]>,
+  db: Awaited<ReturnType<typeof requireAdmin>>["supabase"],
   start: string,
   end: string,
   ignoreId = "",

@@ -4,7 +4,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import type { NextRequest } from "next/server";
 
 import { json, openRequest, sameOrigin } from "@/lib/api-guard";
-import { readSession } from "@/lib/auth";
+import { readAdmin } from "@/lib/auth";
 import { clip } from "@/lib/model";
 import { fotoDir, fotoPath } from "@/lib/store";
 import { usesSupabase, writeFotoBytes } from "@/lib/supabase/storage";
@@ -14,10 +14,8 @@ export const maxDuration = 20;
 export async function POST(request: NextRequest) {
   await openRequest();
   if (!sameOrigin(request)) return json({ error: "Origem recusada." }, 403);
-  const session = await readSession();
-  if (!session.user || !session.admin || !session.supabase) {
-    return json({ error: "Sem permissão para enviar fotos." }, 401);
-  }
+  const session = await readAdmin();
+  if (!session) return json({ error: "Sem permissão para enviar fotos." }, 401);
   const form = await request.formData().catch(() => null);
   const file = form?.get("file") ?? null;
   const key = clip(form?.get("key"), 180);
