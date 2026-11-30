@@ -6,12 +6,12 @@ import { useState } from "react";
 import { useActionState } from "react";
 
 import { sendReset, updatePassword } from "@/app/admin/actions";
+import { RESET_ACK } from "@/lib/login-name";
 import { PasswordField } from "@/components/password-field";
 
 export function ResetForm({ ready }: { ready: boolean }) {
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [passwordState, passwordAction, passwordPending] = useActionState(updatePassword, { error: "" });
 
@@ -19,7 +19,7 @@ export function ResetForm({ ready }: { ready: boolean }) {
     return (
       <form action={passwordAction}>
         <p className="m">Escolha uma senha nova para a gestão.</p>
-        <PasswordField label="Nova senha" name="password" autoComplete="new-password" required minLength={8} />
+        <PasswordField label="Nova senha" name="password" autoComplete="new-password" required minLength={12} />
         {passwordState.error ? <p className="m" style={{ color: "var(--red)" }}>{passwordState.error}</p> : null}
         <button className="btn" type="submit" disabled={passwordPending} style={{ marginTop: "0.8rem" }}>
           Salvar senha
@@ -33,11 +33,9 @@ export function ResetForm({ ready }: { ready: boolean }) {
       onSubmit={(event) => {
         event.preventDefault();
         setPending(true);
-        setError("");
-        void sendReset(email).then((result) => {
+        void sendReset(email).then(() => {
           setPending(false);
-          if (result?.error) setError(result.error);
-          else setMessage("Se esta conta puder receber e-mail, enviamos o link para redefinir a senha.");
+          setMessage(RESET_ACK);
         });
       }}
     >
@@ -46,7 +44,6 @@ export function ResetForm({ ready }: { ready: boolean }) {
         Usuário
         <input autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required />
       </label>
-      {error ? <p className="m" style={{ color: "var(--red)" }}>{error}</p> : null}
       {message ? <p className="m">{message}</p> : null}
       <button className="btn" type="submit" disabled={pending} style={{ marginTop: "0.8rem" }}>
         Enviar link

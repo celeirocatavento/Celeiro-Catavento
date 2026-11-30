@@ -18,9 +18,23 @@ import {
   safeMapLink,
   type Status,
 } from "@/lib/model";
-import { displayLogin, loginEmail } from "@/lib/login-name";
+import { clientIp, loginLimited, recoveryAddress, rememberUsuario, resolveLoginEmail } from "@/lib/login-guard";
+import {
+  RESET_ACK,
+  TOO_MANY,
+  displayLogin,
+  isFakeLoginEmail,
+  isRecoveryEmail,
+  loginEmail,
+  normalizeLogin,
+  visibleLoginError,
+} from "@/lib/login-name";
+import { waitAtLeast } from "@/lib/login-timing";
+import { passwordProblem } from "@/lib/password-policy";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
+
+const LOGIN_FLOOR_MS = 600;
 
 const types = new Set<string>(TIPOS);
 const categories = new Set<string>(CATEGORIAS);
@@ -32,17 +46,29 @@ function done() {
 }
 
 export async function signIn(_prev: { error: string }, formData: FormData) {
+  const started = Date.now();
   const supabase = await createClient();
   if (!supabase) return { error: "A gestão ainda não está ligada ao Supabase." };
   const typed = String(formData.get("usuario") || "");
   const password = String(formData.get("password") || "");
-  const direct = loginEmail(typed);
-  if (!direct || !password) return { error: "Usuário ou senha incorretos" };
-  const { error } = await supabase.auth.signInWithPassword({ email: direct, password });
-  if (error) {
-    if (error.status === 429) return { error: "Muitas tentativas. Tente de novo em instantes." };
-    return { error: "Usuário ou senha incorretos" };
+  const usuario = normalizeLogin(typed);
+  if (await loginLimited(await clientIp(), usuario)) {
+    await waitAtLeast(started, LOGIN_FLOOR_MS);
+    return { error: TOO_MANY };
   }
+  if (!usuario || !password) {
+    await supabase.auth.signInWithPassword({ email: "invalido@celeiro.local", password: password || "invalido-invalido" });
+    await waitAtLeast(started, LOGIN_FLOOR_MS);
+    return { error: visibleLoginError(!usuario ? "invalid-name" : "empty") };
+  }
+  const email = await resolveLoginEmail(usuario);
+  const { error, data } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) {
+    await waitAtLeast(started, LOGIN_FLOOR_MS);
+    if (error.status === 429) return { error: TOO_MANY };
+    return { error: visibleLoginError("bad-password") };
+  }
+  if (data.user) await rememberUsuario(data.user.id, usuario);
   await touchActivity();
   redirect(safeNext(String(formData.get("next") || "")));
 }
@@ -52,9 +78,11 @@ export async function createFirstAdmin(_prev: { error: string }, formData: FormD
   const typed = String(formData.get("usuario") || "");
   const password = String(formData.get("password") || "");
   const confirm = String(formData.get("confirmar") || "");
-  const email = loginEmail(typed);
-  if (!email || typed.includes("@")) return { error: "Use um usuário com letras e números, sem espaços." };
-  if (password.length < 8) return { error: "A senha precisa ter pelo menos 8 caracteres." };
+  const usuario = normalizeLogin(typed);
+  const email = loginEmail(usuario);
+  if (!email) return { error: "Use um usuário com letras e números, sem espaços." };
+  const weak = passwordProblem(password, usuario);
+  if (weak) return { error: weak };
   if (password !== confirm) return { error: "A confirmação da senha não confere." };
   const service = createServiceClient();
   const supabase = await createClient();
@@ -63,7 +91,7 @@ export async function createFirstAdmin(_prev: { error: string }, formData: FormD
     email,
     password,
     email_confirm: true,
-    user_metadata: { usuario: typed.trim() },
+    user_metadata: { usuario },
   });
   if (created.error || !created.data.user) return { error: "Não foi possível criar o usuário." };
   const { error: allowError } = await service.from("admins").insert({ user_id: created.data.user.id });
@@ -71,6 +99,7 @@ export async function createFirstAdmin(_prev: { error: string }, formData: FormD
     await service.auth.admin.deleteUser(created.data.user.id);
     return { error: "Não foi possível criar o usuário." };
   }
+  await service.from("admins").update({ usuario }).eq("user_id", created.data.user.id);
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return { error: "O usuário foi criado, mas a entrada falhou. Tente entrar de novo." };
   await touchActivity();
@@ -85,38 +114,66 @@ export async function updateAccount(_prev: { error: string; ok?: string }, formD
   const nextPassword = String(formData.get("novaSenha") || "");
   const confirm = String(formData.get("confirmar") || "");
   const typed = String(formData.get("usuario") || "");
-  const email = loginEmail(typed);
+  const recovery = String(formData.get("recuperacao") || "");
+  const usuario = normalizeLogin(typed);
+  const email = loginEmail(usuario);
   const currentEmail = session.user.email || "";
   if (!currentPassword) return { error: "Informe a senha atual." };
-  if (!email || typed.includes("@")) return { error: "Use um usuário com letras e números, sem espaços." };
+  if (!email) return { error: "Use um usuário com letras e números, sem espaços." };
   const check = await session.supabase.auth.signInWithPassword({ email: currentEmail, password: currentPassword });
   if (check.error) return { error: "Senha atual incorreta." };
   if (nextPassword || confirm) {
-    if (nextPassword.length < 8) return { error: "A nova senha precisa ter pelo menos 8 caracteres." };
+    const weak = passwordProblem(nextPassword, usuario);
+    if (weak) return { error: weak };
     if (nextPassword !== confirm) return { error: "A confirmação da senha não confere." };
   }
-  const sameName = displayLogin(currentEmail, session.user.user_metadata) === typed.trim();
-  if (sameName && !nextPassword) return { error: "Nada para alterar." };
+  const recoveryEmail = recovery.trim() ? isRecoveryEmail(recovery) : "";
+  if (recovery.trim() && !recoveryEmail) return { error: "Informe um e-mail válido para recuperação." };
+  const sameName = displayLogin(currentEmail, session.user.user_metadata) === usuario;
+  const { data: currentRow } = await service
+    .from("admins")
+    .select("usuario, recovery_email, recovery_email_pending")
+    .eq("user_id", session.user.id)
+    .maybeSingle();
+  const sameRecovery = !recoveryEmail || recoveryEmail === String(currentRow?.recovery_email || "");
+  if (sameName && !nextPassword && sameRecovery) return { error: "Nada para alterar." };
   if (!sameName) {
-    const { data } = await service.auth.admin.listUsers({ page: 1, perPage: 200 });
-    const taken = data.users.some((user) => user.id !== session.user?.id && user.email?.toLowerCase() === email);
+    const { data: taken, error: takenError } = await service
+      .from("admins")
+      .select("user_id")
+      .eq("usuario", usuario)
+      .neq("user_id", session.user.id)
+      .maybeSingle();
+    if (takenError) return { error: "Não foi possível salvar o acesso." };
     if (taken) return { error: "Este usuário já está em uso." };
   }
+  let notice = "Usuário e senha atualizados.";
+  if (recoveryEmail && recoveryEmail !== String(currentRow?.recovery_email || "")) {
+    const confirmRedirect = `${siteOrigin()}/admin/auth/callback?next=${encodeURIComponent("/admin/conta")}`;
+    const mailed = await session.supabase.auth.updateUser({ email: recoveryEmail }, { emailRedirectTo: confirmRedirect });
+    if (mailed.error) return { error: "Não consegui enviar a confirmação para esse e-mail." };
+    notice = "Enviamos um link de confirmação para o e-mail de recuperação.";
+  }
   const saved = await service.auth.admin.updateUserById(session.user.id, {
-    email,
-    email_confirm: true,
-    user_metadata: { ...session.user.user_metadata, usuario: typed.trim() },
+    ...(sameName || !isFakeLoginEmail(currentEmail) || recoveryEmail ? {} : { email, email_confirm: true }),
+    user_metadata: { ...session.user.user_metadata, usuario },
     ...(nextPassword ? { password: nextPassword } : {}),
   });
   if (saved.error) return { error: "Não foi possível salvar o acesso." };
+  await service
+    .from("admins")
+    .update({ usuario, ...(recoveryEmail ? { recovery_email_pending: recoveryEmail } : {}) })
+    .eq("user_id", session.user.id);
+  const nextEmail = saved.data.user?.email || currentEmail;
   const { error } = await session.supabase.auth.signInWithPassword({
-    email,
+    email: nextEmail,
     password: nextPassword || currentPassword,
   });
   if (error) return { error: "O acesso foi salvo. Entre de novo com os dados novos." };
+  if (nextPassword) await session.supabase.auth.signOut({ scope: "others" });
   await touchActivity();
   revalidatePath("/admin", "layout");
-  return { error: "", ok: "Usuário e senha atualizados." };
+  return { error: "", ok: notice };
 }
 
 export async function signOut() {
@@ -127,28 +184,31 @@ export async function signOut() {
 }
 
 export async function sendReset(usuario: string) {
+  const started = Date.now();
+  const name = normalizeLogin(usuario);
   const supabase = await createClient();
-  if (!supabase) return { error: "A gestão ainda não está ligada ao Supabase." };
-  const email = loginEmail(usuario);
-  if (!email) return { error: "Não foi possível enviar o e-mail agora." };
-  const redirectTo = `${siteOrigin()}/admin/auth/callback`;
-  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
-  if (error) {
-    if (error.status === 429) return { error: "Muitas tentativas. Tente de novo em instantes." };
-    return { error: "Não foi possível enviar o e-mail agora." };
+  if (supabase && name && !(await loginLimited(await clientIp(), name))) {
+    const email = await recoveryAddress(name);
+    if (email) {
+      await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${siteOrigin()}/admin/auth/callback` });
+    }
   }
-  return { ok: true };
+  await waitAtLeast(started, LOGIN_FLOOR_MS);
+  return { ok: true as const, message: RESET_ACK };
 }
 
 export async function updatePassword(_prev: { error: string }, formData: FormData) {
   const password = String(formData.get("password") || "");
-  if (password.length < 8) return { error: "A senha precisa ter pelo menos 8 caracteres." };
   const supabase = await createClient();
   if (!supabase) return { error: "A gestão ainda não está ligada ao Supabase." };
   const { data } = await supabase.auth.getUser();
   if (!data.user) return { error: "O link expirou. Peça outro e-mail." };
+  const usuario = displayLogin(data.user.email, data.user.user_metadata);
+  const weak = passwordProblem(password, usuario);
+  if (weak) return { error: weak };
   const { error } = await supabase.auth.updateUser({ password });
   if (error) return { error: "Não foi possível salvar a senha." };
+  await supabase.auth.signOut({ scope: "others" });
   redirect("/admin");
 }
 

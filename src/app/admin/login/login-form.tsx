@@ -20,9 +20,9 @@ export function LoginForm({ nextPath, first }: { nextPath: string; first: boolea
         name="password"
         autoComplete={first ? "new-password" : "current-password"}
         required
-        minLength={first ? 8 : undefined}
+        minLength={first ? 12 : undefined}
       />
-      {first ? <PasswordField label="Confirmar senha" name="confirmar" autoComplete="new-password" required minLength={8} /> : null}
+      {first ? <PasswordField label="Confirmar senha" name="confirmar" autoComplete="new-password" required minLength={12} /> : null}
       {state.error ? <p className="m" style={{ color: "var(--red)" }}>{state.error}</p> : null}
       <button className="btn" type="submit" disabled={pending} style={{ marginTop: "0.8rem" }}>
         {first ? "Criar usuário" : "Entrar"}
