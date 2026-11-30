@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { InstallApp } from "@/components/install-app";
 import { LogoMark } from "@/components/logo-mark";
 import { PlaceMap } from "@/components/place-map";
 import { celeiroAddress, isWhatsapp, quoteMessage } from "@/lib/model";
@@ -87,9 +88,12 @@ export function PublicSite({
         <div className="hero-copy">
           <h1>Seu evento dentro de um celeiro de verdade.</h1>
           <p>Casamentos, aniversários e encontros de família em um celeiro de madeira cercado de pasto.</p>
-          <a className="btn" href="#local">
-            Como chegar
-          </a>
+          <div className="hero-actions">
+            <a className="btn" href="#local">
+              Como chegar
+            </a>
+            <InstallApp />
+          </div>
         </div>
         {fotos.length ? null : <Barn />}
       </section>

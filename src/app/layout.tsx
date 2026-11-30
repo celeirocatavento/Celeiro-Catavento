@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Alfa_Slab_One, Karla } from "next/font/google";
 
 import "./globals.css";
@@ -14,6 +14,10 @@ const karla = Karla({
   subsets: ["latin"],
   variable: "--font-karla",
 });
+
+export const viewport: Viewport = {
+  themeColor: "#82552B",
+};
 
 const site = new URL("https://celeirocatavento.vercel.app");
 const description =
@@ -46,11 +50,27 @@ export const metadata: Metadata = {
     description,
     images: ["/og.png"],
   },
+  applicationName: "Celeiro Catavento",
+  appleWebApp: {
+    capable: true,
+    title: "Celeiro",
+    statusBarStyle: "black-translucent",
+  },
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="pt-BR" className={`${alfa.variable} ${karla.variable}`}>
+      <head>
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+      </head>
       <body>{children}</body>
     </html>
   );

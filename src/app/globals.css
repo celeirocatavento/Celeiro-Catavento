@@ -93,8 +93,19 @@ button, input, select { font: inherit; color: inherit; }
 .hero h1 { font-size: clamp(2.4rem, 7.5vw, 4.4rem); color: var(--red); }
 .hero p { color: var(--muted); font-size: 1.2rem; max-width: 34rem; margin: 1.2rem 0 1.6rem; }
 
+.hero-actions { display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center; }
 .btn { display: inline-block; background: var(--red); color: var(--on-red); padding: 0.7rem 1.2rem; border-radius: 5px; font: 600 0.98rem var(--font-karla), sans-serif; text-decoration: none; border: 0; cursor: pointer; }
 .btn.s { background: none; color: var(--red); border: 1.5px solid var(--red); padding: 0.3rem 0.6rem; font-size: 0.85rem; }
+.btn.line { background: transparent; color: var(--red); border: 1.5px solid var(--red); }
+.hb .btn.line { background: transparent; color: #f6f1e7; border-color: #f6f1e7; }
+.install-back { position: fixed; inset: 0; z-index: 80; background: rgba(20, 12, 8, 0.62); display: grid; align-items: end; justify-items: center; padding: 1rem; }
+.install-card { width: min(100%, 26rem); margin-bottom: env(safe-area-inset-bottom); background: var(--card); color: var(--ink); border-radius: 12px; padding: 1.15rem 1.15rem 1rem; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35); }
+.install-card h2 { font-family: var(--font-karla), sans-serif; font-weight: 600; font-size: 1.2rem; margin: 0 0 0.4rem; }
+.install-card h3 { font-family: var(--font-karla), sans-serif; font-weight: 600; font-size: 1rem; color: var(--red); margin: 0.2rem 0 0.35rem; }
+.install-card p { margin: 0 0 0.75rem; color: var(--muted); font-size: 0.98rem; }
+.install-card ol { margin: 0 0 0.85rem; padding-left: 1.15rem; display: grid; gap: 0.35rem; }
+.install-card > .btn { width: 100%; text-align: center; background: var(--red); color: var(--on-red); border: 0; }
+@media (min-width: 700px) { .install-back { align-items: center; } }
 
 .band { background: var(--surface); padding: 3rem 0 4.5rem; }
 h2 { font-size: clamp(1.6rem, 4.5vw, 2.3rem); margin-bottom: 1.2rem; }
